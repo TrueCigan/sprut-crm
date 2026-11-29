@@ -29,7 +29,7 @@ table.weld{font-size:12px}table.weld th,table.weld td{padding:6px 3px;white-spac
 const TYPES=['3-4','4-5','5-6','6-7','7-8','8-9'];
 const DEFAULT_DBIS=[14,16,18,21],DEFAULT_CONNS=[1,2];
 const WELD_SHEET_GHZ=['5-6','6-7','7-8','8-9'];
-const WELD_SEED_PARTNERS=[{id:'roman',name:'Роман'},{id:'dmytro',name:'Дмитро'}];
+const WELD_SEED_PARTNERS=[{id:'roman',name:'Сварщик 1'},{id:'dmytro',name:'Сварщик 2'},{id:'ours',name:'Наша сварка'}];
 const WELD_SEED_ROWS=[
  {partnerId:'roman',code:'6-7-14',received:60,returned:60},
  {partnerId:'roman',code:'6-7-18',received:20,returned:0},
@@ -46,13 +46,13 @@ TYPES.forEach(t=>{DEFAULT_DBIS.forEach(dbi=>{stock[t+'|'+dbi+'|horn']=dbi===14?t
  DEFAULT_CONNS.forEach(c=>{stock[t+'|'+c+'|cup']=c===1?tv[t][1]:0;thr[t+'|'+c+'|cup']=5})});
 Object.assign(stock,{m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:3000,paint:800});
 Object.assign(thr,{m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:1000,paint:1000});
-return{schema:7,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+return{schema:8,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
  shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 12',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
 d.users=(d.users||[]).map(u=>({login:u.login||u.name,name:u.name||u.login,pw:u.pw,admin:!!u.admin,disabled:!!u.disabled}));d.stock=d.stock||{};d.thr=d.thr||{};d.orders=d.orders||[];d.log=d.log||[];d.shared=d.shared||[];return d}
-function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<7)return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
+function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<8)return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
@@ -148,6 +148,11 @@ function migrateV7(d){const notes=[];
  else notes.push('Старый «CMA разъём» в списке не найден — не добавлялся.');
  notes.push('Списание разъёмов: CMA 20 — только 3-4 ГГц; CMA 15 — только 5-6 ГГц; CMA 12 — остальные диапазоны (4-5, 6-7, 7-8, 8-9). Количество = число разъёмов варианта (1 или 2). Старые заказы не пересчитывались.');
  d.schema=7;return{notes:[...new Set(notes)]}}
+function migrateV8(d){const notes=[];
+ if(!d.schema||d.schema<7){const r=migrateV7(d);notes.push(...r.notes)}
+ notes.push('Отгрузки: заказ можно закрывать частями. У существующих заказов отгружено 0 (данные не затирались). Полная отгрузка или «выполнен» переносит заказ в архив. Склад при отгрузке не списывается повторно.');
+ notes.push('Сварщики: «Роман» → «Сварщик 1», «Дмитро» → «Сварщик 2», добавлен партнёр «Наша сварка». Остатки и журнал сварки привязаны к тем же id.');
+ d.schema=8;return{notes:[...new Set(notes)]}}
 function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<2){const r=migrateV2(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<3){const r=migrateV3(d);notes.push(...r.notes)}
@@ -157,6 +162,7 @@ function runMigrations(d){migrate(d);const notes=[];
   const r=migrateV5(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<6){const r=migrateV6(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<7||((d.shared||[]).some(p=>p.id==='cma'&&+p.qty!==0))){const r=migrateV7(d);notes.push(...r.notes)}
+ if(!d.schema||d.schema<8){const r=migrateV8(d);notes.push(...r.notes)}
  return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){const t=((d&&d.types)||(typeof D!=='undefined'&&D&&D.types)||[]).find(x=>x.id===typeId)||{id:typeId,name:String(typeId||'')};
@@ -251,8 +257,29 @@ function placeOrder(d,lines,user,meta){meta=meta||{};const req=requirements(d,li
   return{key:x.key,name:partName(d,x.key),need:x.need,have,deducted,short}});
  const shortfalls=parts.filter(p=>p.short>0).map(p=>({key:p.key,name:p.name,need:p.need,have:p.have,short:p.short}));
  const flines=lines.filter(l=>+l.qty>0).map(l=>{const{typeId,dbi,conn}=parseVariant(l);return{variant:typeId+'|'+dbi+'|'+conn,type:typeId,dbi,conn,label:variantLabel(typeId,dbi,conn),name:variantLabel(typeId,dbi,conn),qty:+l.qty}});
- d.orders.unshift({id,ts,user,status:'active',clientId:meta.clientId||'',clientName:meta.clientName||'',deadline:meta.deadline,note:meta.note||'',lines:flines,parts,shortfalls,hasShortfall:shortfalls.length>0});
+ d.orders.unshift({id,ts,user,status:'active',clientId:meta.clientId||'',clientName:meta.clientName||'',deadline:meta.deadline,note:meta.note||'',lines:flines,parts,shortfalls,hasShortfall:shortfalls.length>0,shipments:[]});
  return{id,parts,shortfalls}}
+function lineKey(l){return l.variant||((l.type||l.typeId)+'|'+l.dbi+'|'+l.conn)}
+function todayISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw'}).format(new Date())}
+function lineShipped(o,i){const l=(o.lines||[])[i];if(!l)return 0;const k=lineKey(l);
+ return(o.shipments||[]).reduce((s,sh)=>s+(sh.lines||[]).reduce((a,x)=>a+(((x.i!=null?+x.i===+i:lineKey(x)===k))?(+x.qty||0):0),0),0)}
+function lineRemaining(o,i){const l=(o.lines||[])[i];return Math.max(0,(+l.qty||0)-lineShipped(o,i))}
+function orderTotals(o){const total=(o.lines||[]).reduce((s,l)=>s+(+l.qty||0),0);let shipped=0;(o.lines||[]).forEach((_,i)=>shipped+=lineShipped(o,i));return{total,shipped,remaining:Math.max(0,total-shipped)}}
+function shipDates(o){return[...new Set((o.shipments||[]).map(s=>s.date||(s.ts&&String(s.ts).slice(0,10))||'').filter(Boolean))]}
+function shipCore(o,items,date,note,user){
+ const ts=new Date().toISOString();date=date||todayISO();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw Error('Укажите дату отгрузки');
+ const lines=[];
+ (items||[]).forEach(it=>{const i=it.i!=null?+it.i:(o.lines||[]).findIndex(l=>lineKey(l)===lineKey(it));const q=+it.qty||0;
+  if(!(q>0)||q!==Math.floor(q))return;if(i<0||!(o.lines||[])[i])throw Error('Нет такой позиции в заказе');
+  const rem=lineRemaining(o,i);if(q>rem)throw Error('Нельзя отгрузить больше остатка по «'+((o.lines[i].label)||lineKey(o.lines[i]))+'» (осталось '+rem+')');
+  lines.push({i,variant:lineKey(o.lines[i]),label:o.lines[i].label||lineKey(o.lines[i]),qty:q})});
+ if(!lines.length)throw Error('Укажите количество хотя бы по одной позиции');
+ o.shipments=o.shipments||[];
+ o.shipments.push({id:'s'+ts.replace(/\D/g,'').slice(0,14),date,ts,user,note:(note||'').trim(),lines});
+ const tot=orderTotals(o);
+ if(tot.remaining<=0){o.status='done';o.doneAt=ts;o.doneBy=user;o.doneDate=date;o.doneHow=o.doneHow||'shipped'}
+ return{shipment:o.shipments[o.shipments.length-1],totals:tot,closed:tot.remaining<=0}}
 function adjust(d,key,val,mode,user,note){const old=d.stock[key]||0,nv=mode==='set'?+val:old+(+val);if(val===''||isNaN(nv)||nv<0)throw Error('Неверное значение');d.stock[key]=nv;
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:(mode==='set'?'Корректировка':'Приход')+(note?': '+note:'')})}
 function addPart(d,typeId,name,unit,qty,thr){const p={id:uid(),name,unit:unit||'шт',qty:+qty||0};let k;if(typeId){d.types.find(x=>x.id===typeId).parts.push(p);k=typeId+'|'+p.id}else{d.shared.push(p);k=p.id}d.stock[k]=0;d.thr[k]=+thr||0;return k}
@@ -283,7 +310,7 @@ const INV_STOCK_20261109={
 
 let D=null,U=null,ME=null,STATUS='loading',BOOT=false,view='inv',invTab='shared',bomTab='shared',lines=[],flash='',PENDING=false,FT=0;
 let oFilter='',oSort='deadline',oDir=1,hFilter='',hSort='ts',hDir=-1,cliEdit=null,deadMode='days',deadDays=7,orderOpen=null,logOpen=null,buyAlert='';
-let weldFilter='act',weldGhz='all',weldDlg=null,partEdit=null,blanksOpen=false,expDlg=null,weldScroll=false;
+let weldFilter='act',weldGhz='all',weldDlg=null,partEdit=null,blanksOpen=false,expDlg=null,weldScroll=false,shipDlg=null;
 const me=()=>(D&&ME&&D.users.find(u=>u.uid===ME.uid))||ME||{};
 const saveCfg=()=>FB.saveConfig().catch(e=>{bad('Ошибка сохранения: '+FB.err(e));render()});
 function remote(){const a=document.activeElement;if(document.querySelector('nav')&&a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.type!=='file'){PENDING=true;return}render()}
@@ -309,7 +336,7 @@ async function login(){try{await FB.login($('#un').value,$('#pw').value)}catch(e
 async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n||p.length<6){bad('Логин и пароль (мин. 6 символов)');return render()}try{await FB.bootstrap(n,p)}catch(e){bad(FB.err(e));render()}}
 function logout(){FB.logout()}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 7</b><br>${(!D.schema||D.schema<6)?'Также выполнятся предыдущие шаги (сварка, заготовки, CMA 12/15/20 как позиции). ':''}Списание разъёмов: «CMA разъём 20» — только 3-4 ГГц; «CMA разъём 15» — только 5-6 ГГц; «CMA разъём 12» — остальные диапазоны. Количество = число разъёмов (1 или 2). Старый «CMA разъём» больше не списывается (норма 0), позиция и остаток сохраняются. Уже оформленные заказы не пересчитываются. Остатки склада не затираются. Идемпотентно.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 8</b><br>${(!D.schema||D.schema<7)?'Также выполнятся предыдущие шаги (CMA 12/15/20, сварка, заготовки). ':''}Заказы можно закрывать частями: отгрузка с датой и количеством по позициям; полная отгрузка или «выполнен» (весь остаток) переносит заказ в архив. Склад при отгрузке не списывается повторно. Существующие заказы: отгружено 0. Сварщики: «Роман» → «Сварщик 1», «Дмитро» → «Сварщик 2», добавлен «Наша сварка» (остатки сварки не теряются). Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg" style="background:#24401a"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&D.inventoryApplied!=='2026-11-09')html+=`<div class="msg w"><b>Применить инвентарь 09.11.2026</b><br>Запишет остатки стаканов и рупоров для 5–9 ГГц по таблице (общие детали, 3–4/4–5 ГГц и заглушку не трогает). Каждое изменение — в лог как корректировка.<div class="line" style="margin-top:8px"><button class="p" onclick="doInvApply(false)">Применить инвентарь</button></div></div>`;
@@ -404,13 +431,46 @@ function buyAlertVisible(){if(!openShortfalls().length)return false;const throug
 async function dismissBuy(){if(!confirm('Точно убрать это сообщение?'))return;try{await FB.dismissBuyAlert();ok('Сообщение скрыто')}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 function partsBlock(o){const parts=o.parts||[];if(!parts.length)return`<p class="small">Нет данных о списании (старый заказ).</p>`;
  return`<table><tr><th>Деталь</th><th>Нужно</th><th>Списано</th><th>Докупить</th></tr>${parts.map(p=>`<tr><td>${esc(p.name||partName(D,p.key))}</td><td>${p.need??'—'}</td><td>${p.deducted??'—'}</td><td class="${p.short?'zero':''}">${p.short||'—'}</td></tr>`).join('')}</table>${(o.shortfalls||[]).length?`<p class="small zero">Требуется докупка: ${o.shortfalls.map(p=>esc(p.name)+' ×'+p.short).join(', ')}</p>`:''}`}
+function shipListHtml(o){const ships=o.shipments||[];if(!ships.length)return'<p class="small">Пока нет отгрузок.</p>';
+ return`<table><tr><th>Дата</th><th>Что отгрузили</th><th>Кто</th></tr>${ships.map(s=>`<tr><td class="small">${fmtD(s.date)||fmt(s.ts)}</td><td>${(s.lines||[]).map(x=>esc((x.label||x.variant||'')+' ×'+x.qty)).join('<br>')}${s.note?'<br><span class="small">'+esc(s.note)+'</span>':''}</td><td class="small">${esc(s.user||'')}</td></tr>`).join('')}</table>`}
+function shipFormHtml(o){if(!shipDlg||shipDlg.oid!==o._id)return'';
+ const tot=orderTotals(o);
+ return`<div class="card" id="sform" style="margin-top:8px"><h2>Отгрузка</h2>
+<label class="small">Дата</label><input id="sdate" type="date" value="${esc(shipDlg.date||todayISO())}">
+${(o.lines||[]).map((l,i)=>{const rem=lineRemaining(o,i);const v=shipDlg.qtys&&shipDlg.qtys[i]!=null?shipDlg.qtys[i]:'';
+ return`<div class="row"><span><b>${esc(l.label||lineKey(l))}</b><br><span class="small">осталось ${rem} из ${l.qty}</span></span>
+<input type="number" min="0" max="${rem}" step="1" value="${esc(v)}" ${rem? '':'disabled'} style="margin:0;max-width:90px" oninput="shipDlg.qtys=shipDlg.qtys||{};shipDlg.qtys[${i}]=this.value"></div>`}).join('')}
+<div class="line"><button type="button" onclick="fillRemainShip('${o._id}')">Всё оставшееся (${tot.remaining})</button></div>
+<label class="small">Комментарий (необязательно)</label><input id="snote" placeholder="Например: забрал водитель" value="${esc(shipDlg.note||'')}">
+<p class="small">Склад повторно не списывается — комплектующие уже учтены при создании заказа.</p>
+<div class="line"><button onclick="shipDlg=null;render()">Отмена</button><button class="p" onclick="doShip('${o._id}')">Записать отгрузку</button></div></div>`}
+function shipBlock(o,mode){const tot=orderTotals(o);
+ const rows=(o.lines||[]).map((l,i)=>{const sh=lineShipped(o,i),rem=lineRemaining(o,i);
+  return`<tr><td>${esc(l.label||lineKey(l))}</td><td>${l.qty}</td><td>${sh}</td><td class="${rem?'low':''}">${rem}</td></tr>`}).join('');
+ const dates=shipDates(o);
+ return`<p><b>Отгружено ${tot.shipped} из ${tot.total}</b>${tot.remaining? ' · осталось '+tot.remaining:' · всё отдано'}${dates.length?'<br><span class="small">Даты: '+dates.map(fmtD).join(', ')+'</span>':''}</p>
+<table><tr><th>Позиция</th><th>Заказ</th><th>Отгружено</th><th>Осталось</th></tr>${rows||'<tr><td class="small">Нет позиций</td></tr>'}</table>
+${mode==='active'&&tot.remaining?`<button class="p btn-w" style="margin:8px 0" onclick="openShip('${o._id}')">Отгрузить</button>`:''}
+${shipFormHtml(o)}
+<h3>Отгрузки</h3>${shipListHtml(o)}`}
+function openShip(oid){orderOpen=oid;const o=(D.orders||[]).find(x=>x._id===oid);if(!o)return;
+ shipDlg={oid,date:todayISO(),note:'',qtys:{}};render();const el=$('#sform');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}
+function fillRemainShip(oid){const o=(D.orders||[]).find(x=>x._id===oid);if(!o||!shipDlg)return;
+ shipDlg.qtys={};(o.lines||[]).forEach((_,i)=>{const rem=lineRemaining(o,i);if(rem>0)shipDlg.qtys[i]=rem});render();const el=$('#sform');if(el)el.scrollIntoView({block:'start'})}
+async function doShip(oid){const o=(D.orders||[]).find(x=>x._id===oid);if(!o||!shipDlg)return;
+ const date=$('#sdate')&&$('#sdate').value;const note=$('#snote')&&$('#snote').value;
+ const items=(o.lines||[]).map((_,i)=>({i,qty:+((shipDlg.qtys&&shipDlg.qtys[i])||0)})).filter(x=>x.qty>0);
+ try{const r=await FB.shipOrder(oid,items,date,note);shipDlg=null;
+  ok(r.closed?'Заказ полностью отгружен и перенесён в архив':'Отгрузка записана: '+r.shipment.lines.map(x=>x.label+' ×'+x.qty).join(', '));
+  if(r.closed){view='hist';orderOpen=oid}}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 function orderRow(o,mode){const open=orderOpen===o._id;const d=daysLeft(o.deadline);const rowCls=mode==='active'?(d!=null&&d<0?'over':d!=null&&d<=2?'near':''):'';
  const shortMark=o.hasShortfall||(o.shortfalls||[]).length?' <span class="zero" title="Нужна докупка">⚠</span>':'';
+ const tot=orderTotals(o);const prog=`<span class="small">Отгружено ${tot.shipped} из ${tot.total}</span>`;
  const head=mode==='active'
-  ?`<tr class="${rowCls}" style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||'—')}<br><span class="small">${esc(o.user||'')}</span></td><td>${esc(linesSummary(o))}</td><td class="small">${fmt(o.ts)}</td><td>${fmtD(o.deadline)}</td><td>${dlCell(o)}</td>
-<td onclick="event.stopPropagation()"><button style="min-height:36px" onclick="doComplete('${o._id}')">✓</button> <button class="d" style="min-height:36px" onclick="doCancel('${o._id}')">✕</button></td></tr>`
-  :`<tr style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||o.note||'—')}</td><td>${esc(linesSummary(o))}</td><td class="small">${fmt(o.ts)}</td><td class="small">${fmtD(o.deadline)}</td><td>${stChip(o)}${o.doneAt?'<br><span class="small">'+fmt(o.doneAt)+'</span>':o.cancelledAt?'<br><span class="small">'+fmt(o.cancelledAt)+'</span>':''}</td><td class="small">${esc(o.user||'')}</td></tr>`;
- const detail=open?`<tr><td colspan="${mode==='active'?7:7}" style="background:#161b20">${partsBlock(o)}<p class="small">${open?'▲ ':'▼ '}Нажмите строку заказа, чтобы свернуть</p></td></tr>`:'';
+  ?`<tr class="${rowCls}" style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';if(shipDlg&&shipDlg.oid!=='${o._id}')shipDlg=null;render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||'—')}<br><span class="small">${esc(o.user||'')}</span></td><td>${esc(linesSummary(o))}<br>${prog}</td><td class="small">${fmt(o.ts)}</td><td>${fmtD(o.deadline)}</td><td>${dlCell(o)}</td>
+<td onclick="event.stopPropagation()"><button style="min-height:36px" title="Отгрузить остаток и закрыть" onclick="doComplete('${o._id}')">✓</button> <button class="d" style="min-height:36px" onclick="doCancel('${o._id}')">✕</button></td></tr>`
+  :`<tr style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||o.note||'—')}</td><td>${esc(linesSummary(o))}<br>${prog}${shipDates(o).length?'<br><span class="small">Отгрузки: '+shipDates(o).map(fmtD).join(', ')+'</span>':''}</td><td class="small">${fmt(o.ts)}</td><td class="small">${fmtD(o.deadline)}</td><td>${stChip(o)}${o.doneAt?'<br><span class="small">'+fmt(o.doneAt)+'</span>':o.cancelledAt?'<br><span class="small">'+fmt(o.cancelledAt)+'</span>':''}${shipDates(o).length?'<br><span class="small">'+shipDates(o).map(fmtD).join(', ')+'</span>':''}</td><td class="small">${esc(o.user||'')}</td></tr>`;
+ const detail=open?`<tr><td colspan="7" style="background:#161b20">${shipBlock(o,mode)}${partsBlock(o)}<p class="small">▲ Нажмите строку заказа, чтобы свернуть</p></td></tr>`:'';
  return head+detail}
 function ordersView(){const list=sortOrders((D.orders||[]).filter(o=>orderStatus(o)==='active'),oSort,oDir,oFilter);
  return`<div class="card"><h2>Заказы в работе</h2>
@@ -418,9 +478,12 @@ function ordersView(){const list=sortOrders((D.orders||[]).filter(o=>orderStatus
 <button style="flex:0 0 48px" onclick="oDir*=-1;render()">${oDir>0?'↑':'↓'}</button></div>
 <div class="scroll"><table><tr><th>#</th><th>Клиент</th><th>Антенны</th><th>Создан</th><th>Срок</th><th>Ост.</th><th></th></tr>
 ${list.map(o=>orderRow(o,'active')).join('')||'<tr><td colspan="7" class="small">Нет заказов в работе</td></tr>'}</table></div>
-<p class="small">Строка заказа — раскрыть списание. ✓ выполнен · ✕ отмена (возврат списанного).</p></div>`}
-async function doComplete(oid){if(!confirm('Отметить заказ выполненным?'))return;try{await FB.completeOrder(oid);ok('Заказ выполнен')}catch(e){bad(FB.err(e))}render()}
-async function doCancel(oid){if(!confirm('Отменить заказ и вернуть комплектующие на склад?'))return;try{await FB.cancelOrder(oid);ok('Заказ отменён, детали возвращены')}catch(e){bad(FB.err(e))}render()}
+<p class="small">Строка — состав и отгрузки. «Отгрузить» — часть заказа с датой. ✓ — отгрузить весь остаток и закрыть. ✕ — отмена (если ещё не было отгрузок).</p></div>`}
+async function doComplete(oid){const o=(D.orders||[]).find(x=>x._id===oid);const rem=o?orderTotals(o).remaining:0;
+ if(!confirm(rem>0?'Отгрузить весь остаток ('+rem+') и закрыть заказ?':'Отметить заказ выполненным?'))return;
+ try{const r=await FB.completeOrder(oid);ok(r&&r.closed!==false&&rem>0?'Остаток отгружен, заказ в архиве':'Заказ выполнен')}catch(e){bad(FB.err(e))}render()}
+async function doCancel(oid){const o=(D.orders||[]).find(x=>x._id===oid);if(o&&(o.shipments||[]).length){alert('Нельзя отменить: уже есть отгрузки. Отгрузите остаток или оставьте заказ в работе.');return}
+ if(!confirm('Отменить заказ и вернуть комплектующие на склад?'))return;try{await FB.cancelOrder(oid);ok('Заказ отменён, детали возвращены')}catch(e){bad(FB.err(e))}render()}
 function groupStockLog(log){const items=[],idx=new Map();const re=/^(Заказ|Отмена)\s*#(\d+)/;
  (log||[]).slice(0,400).forEach(l=>{const m=String(l.kind||'').match(re);
   if(m){const key=m[1]+'#'+m[2];if(idx.has(key)){const g=items[idx.get(key)];g.lines.push(l);g.net+=(+l.delta||0)}
@@ -439,7 +502,7 @@ function histView(){const list=sortOrders((D.orders||[]).filter(o=>orderStatus(o
 <div class="line"><button id="exp-ord-xlsx" onclick="doOrdersExport('xlsx')">📊 Excel</button><button id="exp-ord-pdf" onclick="doOrdersExport('pdf')">📄 PDF</button></div>
 <div class="scroll"><table><tr><th>#</th><th>Клиент</th><th>Антенны</th><th>Создан</th><th>Срок</th><th>Статус</th><th>Кто</th></tr>
 ${list.map(o=>orderRow(o,'hist')).join('')||'<tr><td colspan="7" class="small">Пусто</td></tr>'}</table></div>
-<p class="small">Один заказ — одна строка. Нажмите, чтобы увидеть списанные детали.</p></div>
+<p class="small">Один заказ — одна строка. Нажмите, чтобы увидеть отгрузки (с датами) и списанные детали.</p></div>
 <div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход и корректировки — отдельно.</p><table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table></div>`}
 function setView(){return clientsCard()+(me().admin?adminCards():'<div class="card"><p>Настройки BOM доступны администратору.</p></div>')+backup()}
 function clientsCard(){const list=[...(D.clients||[])].sort((a,b)=>coll.compare(a.name,b.name));
@@ -491,6 +554,7 @@ function tDel(tid){if(D.types.length<2)return alert('Нужен хотя бы о
  (t.parts||[]).forEach(p=>{delete D.stock[tid+'|'+p.id];delete D.thr[tid+'|'+p.id]});(t.dbis||[]).forEach(dbi=>{delete D.stock[tid+'|'+dbi+'|horn'];delete D.thr[tid+'|'+dbi+'|horn'];delete D.stock[tid+'|'+dbi+'|blank'];delete D.thr[tid+'|'+dbi+'|blank']});(t.conns||[]).forEach(c=>{delete D.stock[tid+'|'+c+'|cup'];delete D.thr[tid+'|'+c+'|cup']});
  D.types=D.types.filter(x=>x.id!==tid);bomTab='shared';saveCfg();render()}}
 
+function partnerLabel(id,fallback){const p=(D.partners||[]).find(x=>x._id===id);return(p&&p.name)||fallback||id||''}
 function activePartners(){return(D.partners||[]).filter(p=>p.active!==false).sort((a,b)=>coll.compare(a.name,b.name))}
 function weldMap(){const m={};(D.welding||[]).forEach(w=>{m[weldDocId(w.partnerId,w.code)]=w});return m}
 function weldRec(partnerId,code,map){const p=parseWeldCode(code);const id=weldDocId(partnerId,p?p.code:code);const w=map[id];
@@ -534,7 +598,7 @@ ${dlg}
 ${cards}
 <p class="small">По партнёрам: ${pTot.map(t=>esc(t.name)+' — отправили '+t.received+', вернули '+t.returned+', на сварке '+t.rem).join('; ')||'—'}${totals.expected?' · ожидается частей: '+totals.expected:''}.</p></div>
 <div class="card"><h2>Журнал сварки</h2><table><tr><th>Когда</th><th>Операция</th><th>Кол-во</th></tr>
-${(D.weldingLog||[]).slice(0,40).map(l=>`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.kind)} · ${esc(l.partnerName||'')} · ${esc(l.code)}</td><td>${l.qty||''}</td></tr>`).join('')||'<tr><td colspan="3" class="small">Пусто</td></tr>'}</table></div>`}
+${(D.weldingLog||[]).slice(0,40).map(l=>`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.kind)} · ${esc(partnerLabel(l.partnerId,l.partnerName))} · ${esc(l.code)}</td><td>${l.qty||''}</td></tr>`).join('')||'<tr><td colspan="3" class="small">Пусто</td></tr>'}</table></div>`}
 function openWeldDlg(mode,code){weldDlg={mode,code:code||(weldDlg&&weldDlg.code)||undefined,partnerId:weldDlg&&weldDlg.partnerId,qty:weldDlg&&weldDlg.qty||1};weldScroll=true;render()}
 function weldHintText(){if(!weldDlg)return'';
  const partners=activePartners(),map=weldMap();

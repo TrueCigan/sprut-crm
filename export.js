@@ -76,21 +76,24 @@ async function buildPdf(d,who){await loadJs(XL.jspdf);await loadJs(XL.at);const 
  doc.setFont('DV','bold');doc.setFontSize(10);doc.text(`Итого позиций: ${n.all}   ·   OK: ${n.ok}   ·   Мало: ${n.low}   ·   Нет: ${n.zero}`,14,doc.lastAutoTable.finalY+8);
  return{blob:doc.output('blob'),name:`SprutTactical_sklad_${S.file}.pdf`}}
 function orderRows(d){const st=o=>!o.status||o.status==='done'?'Выполнен':o.status==='cancelled'?'Отменён':'В работе';
+ const ships=o=>{const dtes=typeof shipDates==='function'?shipDates(o):[...new Set((o.shipments||[]).map(s=>s.date||'').filter(Boolean))];
+  return dtes.map(x=>{try{return new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{timeZone:'Europe/Warsaw'})}catch(e){return x}}).join(', ')};
+ const prog=o=>{const tot=typeof orderTotals==='function'?orderTotals(o):null;return tot?('Отгружено '+tot.shipped+' из '+tot.total):''};
  return[...(d.orders||[])].sort((a,b)=>(b.id||0)-(a.id||0)).map(o=>({id:o.id,client:o.clientName||o.note||'—',ants:(o.lines||[]).map(l=>l.qty+'× '+(l.label||l.name||l.variant||l.type)).join(', '),
-  ts:o.ts?new Date(o.ts).toLocaleString('ru-RU',{timeZone:'Europe/Warsaw'}):'',deadline:o.deadline||'',status:st(o),user:o.user||'',done:o.doneAt||o.cancelledAt||''}))}
+  ts:o.ts?new Date(o.ts).toLocaleString('ru-RU',{timeZone:'Europe/Warsaw'}):'',deadline:o.deadline||'',status:st(o),user:o.user||'',done:o.doneAt||o.cancelledAt||'',ship:ships(o),prog:prog(o)}))}
 async function buildOrdersXlsx(d,who){await loadJs(XL.exceljs);const S=stamp(),wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Заказы',{views:[{state:'frozen',ySplit:3}]});
- ws.columns=[{width:8},{width:22},{width:36},{width:18},{width:12},{width:12},{width:14},{width:18}];
- ws.mergeCells('A1:H1');ws.getCell('A1').value='SprutTactical — история заказов';ws.getCell('A1').font={bold:true,size:16};
- ws.mergeCells('A2:H2');ws.getCell('A2').value='Дата: '+S.txt+' · Выгрузил: '+who;
- const h=ws.getRow(3);h.values=['#','Клиент','Антенны','Создан','Срок','Статус','Кто','Завершён'];h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.head}}});
- orderRows(d).forEach(x=>ws.addRow([x.id,x.client,x.ants,x.ts,x.deadline,x.status,x.user,x.done?new Date(x.done).toLocaleString('ru-RU',{timeZone:'Europe/Warsaw'}):'']));
- ws.autoFilter={from:'A3',to:'H3'};
+ ws.columns=[{width:8},{width:22},{width:36},{width:18},{width:12},{width:12},{width:14},{width:18},{width:22}];
+ ws.mergeCells('A1:I1');ws.getCell('A1').value='SprutTactical — история заказов';ws.getCell('A1').font={bold:true,size:16};
+ ws.mergeCells('A2:I2');ws.getCell('A2').value='Дата: '+S.txt+' · Выгрузил: '+who;
+ const h=ws.getRow(3);h.values=['#','Клиент','Антенны','Создан','Срок','Статус','Кто','Завершён','Отгрузки'];h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.head}}});
+ orderRows(d).forEach(x=>ws.addRow([x.id,x.client,x.ants,x.ts,x.deadline,x.status,x.user,x.done?new Date(x.done).toLocaleString('ru-RU',{timeZone:'Europe/Warsaw'}):'',x.ship||x.prog||'']));
+ ws.autoFilter={from:'A3',to:'I3'};
  return{blob:new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name:`SprutTactical_zakazy_${S.file}.xlsx`}}
 async function buildOrdersPdf(d,who){await loadJs(XL.jspdf);await loadJs(XL.at);const S=stamp();const[f1,f2]=await Promise.all([XL.font,XL.fontB].map(u=>fetch(u).then(r=>r.arrayBuffer())));
  const doc=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape'});doc.addFileToVFS('DV.ttf',b64(f1));doc.addFont('DV.ttf','DV','normal');doc.addFileToVFS('DVB.ttf',b64(f2));doc.addFont('DVB.ttf','DV','bold');
  doc.setFont('DV','bold');doc.setFontSize(14);doc.text('SprutTactical — история заказов',14,14);doc.setFont('DV','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text('Дата: '+S.txt+' · Выгрузил: '+who,14,20);doc.setTextColor(0);
- const body=orderRows(d).map(x=>[x.id,x.client,x.ants,x.ts,x.deadline,x.status,x.user]);
- doc.autoTable({startY:24,head:[['#','Клиент','Антенны','Создан','Срок','Статус','Кто']],body,styles:{font:'DV',fontSize:8,cellPadding:1.2},headStyles:{font:'DV',fontStyle:'bold',fillColor:[44,53,61]}});
+ const body=orderRows(d).map(x=>[x.id,x.client,x.ants,x.ts,x.deadline,x.status,x.user,x.ship||'']);
+ doc.autoTable({startY:24,head:[['#','Клиент','Антенны','Создан','Срок','Статус','Кто','Отгрузки']],body,styles:{font:'DV',fontSize:8,cellPadding:1.2},headStyles:{font:'DV',fontStyle:'bold',fillColor:[44,53,61]}});
  return{blob:doc.output('blob'),name:`SprutTactical_zakazy_${S.file}.pdf`}}
 async function doExport(kind){const b=document.getElementById('exp-'+kind),old=b&&b.textContent;if(b){b.disabled=true;b.textContent='Готовлю…'}
  try{const who=(me().name||me().login||U||'');const r=await (kind==='xlsx'?buildXlsx:buildPdf)(D,who);await deliver(r.blob,r.name)}catch(e){alert('Ошибка экспорта: '+e.message)}finally{if(b){b.disabled=false;b.textContent=old}}}
