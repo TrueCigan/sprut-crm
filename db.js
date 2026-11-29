@@ -27,7 +27,7 @@ const docs=s=>s.docs.map(d=>({...d.data(),_id:d.id}));
 function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
  const done=()=>{if(got.cfg&&got.stock){if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
  subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=c.types||[];D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
- subs.push(F.onSnapshot(R.stock,s=>{const x=s.data()||{};D.stock=x.stock||{};D.expected=x.expected||{};D.buyDismissedThrough=+x.buyDismissedThrough||0;D.buyDismissedAt=x.buyDismissedAt||null;got.stock=1;done()},e=>fail(e)));
+ subs.push(F.onSnapshot(R.stock,s=>{const x=s.data()||{};D.stock=x.stock||{};D.expected=x.expected||{};D.buyDismissedThrough=+x.buyDismissedThrough||0;D.buyDismissedSig=x.buyDismissedSig||'';D.buyDismissedAt=x.buyDismissedAt||null;got.stock=1;done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.collection(db,'users'),s=>{D.users=docs(s).map(u=>({...u,uid:u._id}));const m=D.users.find(u=>u.uid===ME.uid);
    if(!m||m.active===false){bad('Доступ отключён администратором');FB.logout();return}ME=m;done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('id','desc'),F.limit(500)),s=>{D.orders=docs(s);done()},e=>fail(e)));
@@ -49,7 +49,7 @@ async function txStock(fn){const ts=new Date().toISOString();return F.runTransac
  tx.update(R.stock,{stock:d.stock,expected:d.expected,next:d._next!=null?d._next:(d.orders.length?d.orders[0].id+1:(s.next||1))});
  d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}));d.orders.forEach(o=>tx.set(F.doc(F.collection(db,'orders')),{...o,uid:ME.uid}));return r})}
 const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'unavailable'}),ms))]);
-const cfgData=()=>({types:D.types,shared:D.shared,thr:D.thr,schema:D.schema||8,vbom:D.vbom||{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},inventoryApplied:D.inventoryApplied||null,weldingSeeded:!!D.weldingSeeded});
+const cfgData=()=>({types:D.types,shared:D.shared,thr:D.thr,schema:D.schema||9,vbom:D.vbom||{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},inventoryApplied:D.inventoryApplied||null,weldingSeeded:!!D.weldingSeeded});
 async function seedWelding(batch,force){
   const notes=[];
   for(const p of WELD_SEED_PARTNERS){
@@ -203,38 +203,53 @@ W.FB={err,email,
    tx.update(R.stock,{stock,expected,next:s.next||1});
    tx.set(F.doc(F.collection(db,'log')),{ts:new Date().toISOString(),user:U,uid:ME.uid,key:bk,name:partName(D,bk),delta:n,kind:'Приход от поставщика (ожидалось)'});
    return{n,expected:expected[k],stock:stock[bk]}}))},
- async dismissBuyAlert(){const through=Math.max(0,...(D.orders||[]).map(o=>+o.id||0));
+ async dismissBuyAlert(){const sig=shortageSig(liveShortfalls(D));
   return withTimeout(F.runTransaction(db,async tx=>{
    const s=await tx.get(R.stock);if(!s.exists)throw Error('Нет документа склада');
-   tx.update(R.stock,{buyDismissedThrough:through,buyDismissedAt:new Date().toISOString(),buyDismissedBy:U});
-   return{through}}))},
+   tx.update(R.stock,{buyDismissedSig:sig,buyDismissedAt:new Date().toISOString(),buyDismissedBy:U});
+   return{sig}}))},
  async shipOrder(oid,items,date,note){return withTimeout(F.runTransaction(db,async tx=>{
    const ref=F.doc(db,'orders',oid);const snap=await tx.get(ref);if(!snap.exists())throw Error('Заказ не найден');
-   const o={...snap.data(),_id:snap.id};if(o.status&&o.status!=='active')throw Error('Заказ уже не в работе');
-   o.shipments=Array.isArray(o.shipments)?o.shipments.slice():[];
+   const o={...snap.data(),_id:snap.id,shipments:Array.isArray(snap.data().shipments)?snap.data().shipments.slice():[],parts:Array.isArray(snap.data().parts)?snap.data().parts.map(p=>({...p})):[]};
+   if(!isOpenOrder(o))throw Error('Заказ уже не в работе');
+   const st=(await tx.get(R.stock)).data()||{stock:{},next:1};
+   const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,schema:D.schema,stock:{...st.stock},orders:[],log:[]};
    const r=shipCore(o,items,date,note,U);
-   const patch={shipments:o.shipments};
+   const ts=new Date().toISOString();
+   deductShip(d,o,r.lines||items,ts,U);
+   const patch={shipments:o.shipments,status:o.status,parts:o.parts};
    if(r.closed){patch.status='done';patch.doneAt=o.doneAt;patch.doneBy=o.doneBy;patch.doneDate=o.doneDate;patch.doneHow=o.doneHow||'shipped'}
+   if(d.log.length){tx.update(R.stock,{stock:d.stock,next:st.next||1});d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}))}
    tx.update(ref,patch);return r}))},
  async completeOrder(oid){return withTimeout(F.runTransaction(db,async tx=>{const ref=F.doc(db,'orders',oid);const snap=await tx.get(ref);const o0=snap.data();
-  if(!o0)throw Error('Заказ не найден');if(o0.status&&o0.status!=='active')throw Error('Заказ уже не в работе');
-  const o={...o0,_id:snap.id,shipments:Array.isArray(o0.shipments)?o0.shipments.slice():[]};
+  if(!o0)throw Error('Заказ не найден');
+  const o={...o0,_id:snap.id,shipments:Array.isArray(o0.shipments)?o0.shipments.slice():[],parts:Array.isArray(o0.parts)?o0.parts.map(p=>({...p})):[]};
+  if(!isOpenOrder(o))throw Error('Заказ уже не в работе');
   const rem=orderTotals(o).remaining;const ts=new Date().toISOString();
+  const st=(await tx.get(R.stock)).data()||{stock:{},next:1};
+  const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,schema:D.schema,stock:{...st.stock},orders:[],log:[]};
   if(rem>0){const items=(o.lines||[]).map((l,i)=>({i,qty:lineRemaining(o,i)})).filter(x=>x.qty>0);
    const r=shipCore(o,items,todayISO(),'',U);o.doneHow='complete';
-   tx.update(ref,{shipments:o.shipments,status:'done',doneAt:o.doneAt||ts,doneBy:o.doneBy||U,doneDate:o.doneDate||todayISO(),doneHow:'complete'});
+   deductShip(d,o,r.lines||items,ts,U);
+   if(d.log.length){tx.update(R.stock,{stock:d.stock,next:st.next||1});d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}))}
+   tx.update(ref,{shipments:o.shipments,status:'done',parts:o.parts,doneAt:o.doneAt||ts,doneBy:o.doneBy||U,doneDate:o.doneDate||todayISO(),doneHow:'complete'});
    return{...r,closed:true}}
   tx.update(ref,{status:'done',doneAt:ts,doneBy:U,doneHow:'complete'});return{closed:true,totals:orderTotals(o)}}))},
- async cancelOrder(oid){return withTimeout(F.runTransaction(db,async tx=>{const oref=F.doc(db,'orders',oid);const o=(await tx.get(oref)).data();
-  if(!o)throw Error('Заказ не найден');if(o.status&&o.status!=='active')throw Error('Заказ уже не в работе');
+ async cancelOrder(oid){return withTimeout(F.runTransaction(db,async tx=>{const oref=F.doc(db,'orders',oid);const o0=(await tx.get(oref)).data();
+  if(!o0)throw Error('Заказ не найден');
+  const o={...o0,_id:oid,shipments:Array.isArray(o0.shipments)?o0.shipments.slice():[],parts:Array.isArray(o0.parts)?o0.parts.map(p=>({...p})):[]};
+  if(!isOpenOrder(o))throw Error('Заказ уже не в работе');
   const s=(await tx.get(R.stock)).data()||{stock:{},next:1};
   const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,schema:D.schema,stock:{...s.stock},orders:[],log:[]};
   const ts=new Date().toISOString();
-  const parts=o.parts&&o.parts.length?o.parts:requirements(d,o.lines||[]).map(x=>({key:x.key,name:partName(d,x.key),deducted:x.need}));
-  parts.forEach(p=>{const add=+p.deducted||0;if(!(add>0))return;d.stock[p.key]=(d.stock[p.key]||0)+add;d.log.push({ts,user:U,key:p.key,name:p.name||partName(d,p.key),delta:add,kind:'Отмена #'+o.id})});
-  tx.update(R.stock,{stock:d.stock,next:s.next||1});
-  d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}));
+  cancelCore(d,o,ts,U);
+  if(d.log.length){tx.update(R.stock,{stock:d.stock,next:s.next||1});d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}))}
   tx.update(oref,{status:'cancelled',cancelledAt:ts,cancelledBy:U})}))},
+ async startWork(oid){return withTimeout(F.runTransaction(db,async tx=>{
+  const ref=F.doc(db,'orders',oid);const snap=await tx.get(ref);const o=snap.data();
+  if(!o)throw Error('Заказ не найден');if(!isOpenOrder({...o,_id:oid}))throw Error('Заказ уже не в работе');
+  if(orderStage({...o,_id:oid})==='partial'){tx.update(ref,{status:'partial'});return{status:'partial'}}
+  tx.update(ref,{status:'active'});return{status:'active'}}))},
  async migrateSchema(){if(!me().admin)throw Error('Только администратор');
   const cfgSnap=await F.getDoc(R.cfg);const stSnap=await F.getDoc(R.stock);
   const cfg=cfgSnap.data()||{};const st=stSnap.data()||{stock:{},next:1};
@@ -255,18 +270,24 @@ W.FB={err,email,
   await batch.commit();
   try{
     const oq=await F.getDocs(F.query(F.collection(db,'orders'),F.limit(500)));
-    const toPatch=oq.docs.filter(doc=>!doc.data().status);
+    const toPatch=oq.docs.map(doc=>{const o=doc.data()||{};const patch=legacyPatch({...o,_id:doc.id});return Object.keys(patch).length?{ref:doc.ref,patch,o}:null}).filter(Boolean);
     for(let i=0;i<toPatch.length;i+=400){
       const b=F.writeBatch(db);
-      toPatch.slice(i,i+400).forEach(doc=>{const o=doc.data();b.update(doc.ref,{status:'done',doneAt:o.ts||new Date().toISOString(),legacy:true})});
+      toPatch.slice(i,i+400).forEach(x=>b.update(x.ref,x.patch));
       await b.commit();
     }
-    if(toPatch.length)notes.push('Старые заказы без статуса помечены как «Выполнен»: '+toPatch.length);
+    const leg=toPatch.filter(x=>x.patch.stockMode==='legacy').length;
+    const st=toPatch.filter(x=>x.patch.status==='done'&&x.patch.legacy).length;
+    const part=toPatch.filter(x=>x.patch.status==='partial').length;
+    if(leg)notes.push('Открытые и старые заказы помечены как «уже списаны» (legacy), без изменения остатков: '+leg);
+    if(st)notes.push('Старые заказы без статуса помечены как «Выполнен»: '+st);
+    if(part)notes.push('Заказы с частичной отгрузкой: статус «Частично отгружен»: '+part);
+    if(!toPatch.length)notes.push('Пометка заказов не потребовалась (уже схема 9, идемпотентно).');
   }catch(e){notes.push('Схема склада обновлена. Пометка старых заказов отложена — опубликуйте firestore.rules, затем нажмите обновление ещё раз.')}
   D.types=d.types;D.shared=d.shared;D.thr=d.thr;D.schema=d.schema;D.vbom=d.vbom;D.stock=d.stock;D.expected=d.expected||{};D.weldingSeeded=true;D.inventoryApplied=cfg.inventoryApplied||null;D._migNotes=notes;
   return notes},
  async importLocal(o){migrate(o);if(needsMig(o))runMigrations(o);
-  const ops=[[R.cfg,{types:o.types,shared:o.shared,thr:o.thr,schema:o.schema||8,vbom:o.vbom,weldingSeeded:!!o.weldingSeeded,inventoryApplied:o.inventoryApplied||null}],[R.stock,{stock:o.stock,expected:o.expected||{},next:(o.orders.reduce((m,x)=>Math.max(m,x.id||0),0))+1,buyDismissedThrough:o.buyDismissedThrough||0,buyDismissedAt:o.buyDismissedAt||null}],
+  const ops=[[R.cfg,{types:o.types,shared:o.shared,thr:o.thr,schema:o.schema||9,vbom:o.vbom,weldingSeeded:!!o.weldingSeeded,inventoryApplied:o.inventoryApplied||null}],[R.stock,{stock:o.stock,expected:o.expected||{},next:(o.orders.reduce((m,x)=>Math.max(m,x.id||0),0))+1,buyDismissedThrough:o.buyDismissedThrough||0,buyDismissedAt:o.buyDismissedAt||null}],
   ...o.orders.map(x=>[F.doc(db,'orders',String(x.id).padStart(6,'0')),{status:'done',doneAt:x.ts,...x,uid:ME.uid}]),...o.log.map(x=>[F.doc(F.collection(db,'log')),{...x,name:x.name||partName(o,x.key),uid:ME.uid}])];
   for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);ops.slice(i,i+400).forEach(([r,v])=>b.set(r,JSON.parse(JSON.stringify(v))));await b.commit()}}
 };

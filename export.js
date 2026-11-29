@@ -75,7 +75,7 @@ async function buildPdf(d,who){await loadJs(XL.jspdf);await loadJs(XL.at);const 
   didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(120);doc.text('SprutTactical CRM · стр. '+doc.getNumberOfPages(),14,290);doc.setTextColor(0)}});
  doc.setFont('DV','bold');doc.setFontSize(10);doc.text(`Итого позиций: ${n.all}   ·   OK: ${n.ok}   ·   Мало: ${n.low}   ·   Нет: ${n.zero}`,14,doc.lastAutoTable.finalY+8);
  return{blob:doc.output('blob'),name:`SprutTactical_sklad_${S.file}.pdf`}}
-function orderRows(d){const st=o=>!o.status||o.status==='done'?'Выполнен':o.status==='cancelled'?'Отменён':'В работе';
+function orderRows(d){const st=o=>typeof orderStage==='function'? (STAGE[orderStage(o)]||orderStage(o)) : (!o.status||o.status==='done'?'Выполнен':o.status==='cancelled'?'Отменён':o.status==='new'?'Новый':o.status==='partial'?'Частично отгружен':'В работе');
  const ships=o=>{const dtes=typeof shipDates==='function'?shipDates(o):[...new Set((o.shipments||[]).map(s=>s.date||'').filter(Boolean))];
   return dtes.map(x=>{try{return new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{timeZone:'Europe/Warsaw'})}catch(e){return x}}).join(', ')};
  const prog=o=>{const tot=typeof orderTotals==='function'?orderTotals(o):null;return tot?('Отгружено '+tot.shipped+' из '+tot.total):''};
