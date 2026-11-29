@@ -24,9 +24,9 @@ const ERR={'auth/invalid-credential':'Неверный логин или пар�
 const err=e=>ERR[e.code]||e.message||String(e);
 async function checkBoot(){try{BOOT=(await F.getDoc(R.pub)).exists()}catch(e){BOOT=true}}
 const docs=s=>s.docs.map(d=>({...d.data(),_id:d.id}));
-function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
+function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,xlsxImportApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
  const done=()=>{if(got.cfg&&got.stock){if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
- subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=c.types||[];D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
+ subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=c.types||[];D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.xlsxImportApplied=c.xlsxImportApplied||null;D.xlsxImportAppliedAt=c.xlsxImportAppliedAt||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
  subs.push(F.onSnapshot(R.stock,s=>{const x=s.data()||{};D.stock=x.stock||{};D.expected=x.expected||{};D.buyDismissedThrough=+x.buyDismissedThrough||0;D.buyDismissedSig=x.buyDismissedSig||'';D.buyDismissedAt=x.buyDismissedAt||null;got.stock=1;done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.collection(db,'users'),s=>{D.users=docs(s).map(u=>({...u,uid:u._id}));const m=D.users.find(u=>u.uid===ME.uid);
    if(!m||m.active===false){bad('Доступ отключён администратором');FB.logout();return}ME=m;done()},e=>fail(e)));
@@ -49,7 +49,7 @@ async function txStock(fn){const ts=new Date().toISOString();return F.runTransac
  tx.update(R.stock,{stock:d.stock,expected:d.expected,next:d._next!=null?d._next:(d.orders.length?d.orders[0].id+1:(s.next||1))});
  d.log.forEach(l=>tx.set(F.doc(F.collection(db,'log')),{...l,uid:ME.uid}));d.orders.forEach(o=>tx.set(F.doc(F.collection(db,'orders')),{...o,uid:ME.uid}));return r})}
 const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'unavailable'}),ms))]);
-const cfgData=()=>({types:D.types,shared:D.shared,thr:D.thr,schema:D.schema||9,vbom:D.vbom||{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},inventoryApplied:D.inventoryApplied||null,weldingSeeded:!!D.weldingSeeded});
+const cfgData=()=>({types:D.types,shared:D.shared,thr:D.thr,schema:D.schema||9,vbom:D.vbom||{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},inventoryApplied:D.inventoryApplied||null,xlsxImportApplied:D.xlsxImportApplied||null,xlsxImportAppliedAt:D.xlsxImportAppliedAt||null,weldingSeeded:!!D.weldingSeeded});
 async function seedWelding(batch,force){
   const notes=[];
   for(const p of WELD_SEED_PARTNERS){
@@ -130,6 +130,59 @@ W.FB={err,email,
    logs.forEach(l=>tx.set(F.doc(F.collection(db,'log')),l));
    tx.update(R.cfg,{inventoryApplied:'2026-11-09'});
    return{changed,total:Object.keys(map).length}}))},
+
+ async applyXlsxImport(force){if(!me().admin)throw Error('Только администратор');
+  const pack=typeof XLSX_IMPORT_20261129!=='undefined'?XLSX_IMPORT_20261129:null;
+  if(!pack||!pack.stock)throw Error('Нет данных импорта');
+  if(!force&&D.xlsxImportApplied===pack.id)return{already:true};
+  const ts=new Date().toISOString();
+  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const stSnap=await F.getDoc(R.stock);const st=stSnap.data()||{stock:{},next:1,expected:{}};
+  const stock={...st.stock};const logs=[];let stockChanged=0;
+  Object.entries(pack.stock).forEach(([k,v])=>{const nv=+v;if(isNaN(nv)||nv<0)return;const old=stock[k]||0;if(old===nv)return;
+   stock[k]=nv;stockChanged++;logs.push({ts,user:U,uid:ME.uid,key:k,name:partName(D,k),delta:nv-old,kind:'Импорт таблиц 29.11.2026'})});
+  const cliSnap=await F.getDocs(F.collection(db,'clients'));
+  const byName={};const byKey={};
+  cliSnap.docs.forEach(d=>{const x=d.data()||{};byName[norm(x.name)]=d;if(x.importFull)byName[norm(x.importFull)]=d;if(x.importKey)byKey[x.importKey]=d});
+  const clientIds={};const cliWrites=[];
+  (pack.clients||[]).forEach(c=>{
+    const existing=byKey[c.importKey]||byName[norm(c.name)]||byName[norm(c.full)];
+    const id=existing?existing.id:c.docHint;
+    const prev=existing?existing.data():{};
+    const data={name:c.name,phone:c.phone||prev.phone||'',notes:c.notes||prev.notes||'',contact:prev.contact||'',importKey:c.importKey,importFull:c.full,importId:pack.id,updated:ts};
+    if(!existing)data.created=ts;
+    cliWrites.push({id,data});clientIds[c.full]=id;clientIds[c.name]=id});
+  const partWrites=[];
+  [{'id':'roman','name':'Сварщик 1'},{'id':'dmytro','name':'Сварщик 2'}].forEach(p=>{partWrites.push({id:p.id,data:{name:p.name,active:true,updated:ts},merge:true})});
+  const weldWrites=(pack.welding||[]).map(w=>{
+    const code=w.code||(w.typeId+'-'+w.dbi);
+    return{id:weldDocId(w.partnerId,code),data:{partnerId:w.partnerId,code,typeId:w.typeId,dbi:w.dbi,received:+w.received||0,returned:+w.returned||0,updated:ts,importId:pack.id},merge:true}});
+  const orderWrites=(pack.orders||[]).map(o=>{
+    const clientId=clientIds[o.clientFull]||clientIds[o.clientName]||'';
+    const body={id:o.id,ts:o.ts,user:o.user||'импорт',status:o.status,stockMode:o.stockMode,clientId,clientName:o.clientName,deadline:o.deadline||'',note:o.note||'',lines:o.lines||[],shipments:o.shipments||[],parts:o.parts||[],shortfalls:o.shortfalls||[],hasShortfall:!!o.hasShortfall,importId:pack.id,importKey:o.importKey,uid:ME.uid};
+    if(o.doneAt){body.doneAt=o.doneAt;body.doneDate=o.doneDate||'';body.doneBy=o.doneBy||'импорт';body.doneHow=o.doneHow||'shipped'}
+    return{id:o.docId,data:body}});
+  const next=Math.max(+st.next||1, 9020);
+  const ops=[];
+  ops.push(()=>{const b=F.writeBatch(db);
+    b.set(R.stock,{stock,expected:st.expected||{},next,buyDismissedThrough:st.buyDismissedThrough||0,buyDismissedSig:st.buyDismissedSig||'',buyDismissedAt:st.buyDismissedAt||null,buyDismissedBy:st.buyDismissedBy||null},{merge:true});
+    b.set(R.cfg,{xlsxImportApplied:pack.id,xlsxImportAppliedAt:ts},{merge:true});
+    cliWrites.forEach(x=>b.set(F.doc(db,'clients',x.id),x.data,{merge:true}));
+    partWrites.forEach(x=>b.set(F.doc(db,'partners',x.id),x.data,{merge:true}));
+    weldWrites.forEach(x=>b.set(F.doc(db,'welding',x.id),x.data,{merge:true}));
+    orderWrites.forEach(x=>b.set(F.doc(db,'orders',x.id),x.data));
+    return b.commit()});
+  // logs in a second batch if many
+  for(let i=0;i<logs.length;i+=400){
+    const chunk=logs.slice(i,i+400);
+    ops.push(()=>{const b=F.writeBatch(db);chunk.forEach(l=>b.set(F.doc(F.collection(db,'log')),l));return b.commit()});
+  }
+  for(const op of ops)await op();
+  D.xlsxImportApplied=pack.id;D.xlsxImportAppliedAt=ts;D.stock=stock;
+  const notes=Object.values((pack.skipped||{}));
+  notes.unshift('Импорт таблиц 29.11.2026: остатков изменено '+stockChanged+' из '+Object.keys(pack.stock).length+'; клиентов '+cliWrites.length+'; заказов '+orderWrites.length+' (выполненных '+(pack.orders.filter(o=>o.status==='done').length)+', частично '+(pack.orders.filter(o=>o.status==='partial').length)+', в работе '+(pack.orders.filter(o=>o.status==='active').length)+'); записей сварки '+weldWrites.length+'. Повтор не дублирует заказы (те же id).');
+  return{stockChanged,stockTotal:Object.keys(pack.stock).length,clients:cliWrites.length,orders:orderWrites.length,welding:weldWrites.length,notes}},
+
  saveConfig(){return F.setDoc(R.cfg,cfgData())},
  async createUser(l,p,admin){const a2=initializeApp(firebaseConfig,'sec'+Date.now()),au2=getAuth(a2);
   if(EMU){const A=await import(G+'firebase-auth.js');A.connectAuthEmulator(au2,'http://127.0.0.1:9099',{disableWarnings:true})}
@@ -265,7 +318,7 @@ W.FB={err,email,
   if(weldNotes.length)notes.push('Сиды сварки: '+weldNotes.join('; '));
   else if(!cfg.weldingSeeded)notes.push('Партнёры и строки сварки уже на месте (идемпотентно).');
   notes.push('Исторические «вернули» не добавляют рупоры на склад — они уже учтены в остатках.');
-  batch.set(R.cfg,{types:d.types,shared:d.shared,thr:d.thr,schema:d.schema,vbom:d.vbom,inventoryApplied:cfg.inventoryApplied||null,weldingSeeded:true});
+  batch.set(R.cfg,{types:d.types,shared:d.shared,thr:d.thr,schema:d.schema,vbom:d.vbom,inventoryApplied:cfg.inventoryApplied||null,xlsxImportApplied:cfg.xlsxImportApplied||null,xlsxImportAppliedAt:cfg.xlsxImportAppliedAt||null,weldingSeeded:true});
   batch.update(R.stock,{stock:d.stock,expected:d.expected||{},next:st.next||1});
   await batch.commit();
   try{
@@ -287,7 +340,7 @@ W.FB={err,email,
   D.types=d.types;D.shared=d.shared;D.thr=d.thr;D.schema=d.schema;D.vbom=d.vbom;D.stock=d.stock;D.expected=d.expected||{};D.weldingSeeded=true;D.inventoryApplied=cfg.inventoryApplied||null;D._migNotes=notes;
   return notes},
  async importLocal(o){migrate(o);if(needsMig(o))runMigrations(o);
-  const ops=[[R.cfg,{types:o.types,shared:o.shared,thr:o.thr,schema:o.schema||9,vbom:o.vbom,weldingSeeded:!!o.weldingSeeded,inventoryApplied:o.inventoryApplied||null}],[R.stock,{stock:o.stock,expected:o.expected||{},next:(o.orders.reduce((m,x)=>Math.max(m,x.id||0),0))+1,buyDismissedThrough:o.buyDismissedThrough||0,buyDismissedAt:o.buyDismissedAt||null}],
+  const ops=[[R.cfg,{types:o.types,shared:o.shared,thr:o.thr,schema:o.schema||9,vbom:o.vbom,weldingSeeded:!!o.weldingSeeded,inventoryApplied:o.inventoryApplied||null,xlsxImportApplied:o.xlsxImportApplied||null}],[R.stock,{stock:o.stock,expected:o.expected||{},next:(o.orders.reduce((m,x)=>Math.max(m,x.id||0),0))+1,buyDismissedThrough:o.buyDismissedThrough||0,buyDismissedAt:o.buyDismissedAt||null}],
   ...o.orders.map(x=>[F.doc(db,'orders',String(x.id).padStart(6,'0')),{status:'done',doneAt:x.ts,...x,uid:ME.uid}]),...o.log.map(x=>[F.doc(F.collection(db,'log')),{...x,name:x.name||partName(o,x.key),uid:ME.uid}])];
   for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);ops.slice(i,i+400).forEach(([r,v])=>b.set(r,JSON.parse(JSON.stringify(v))));await b.commit()}}
 };
