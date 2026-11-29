@@ -23,6 +23,10 @@ tr.over td{background:#3a1814}tr.near td{background:#3a2e10}.chip{display:inline
 table.weld{font-size:12px}table.weld th,table.weld td{padding:6px 3px;white-space:nowrap}table.weld tr.act td{background:#1e2a18}table.weld .tot{font-weight:700;background:#252d34}
 .pipe{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin-top:6px}.pipe .step{background:#252d34;border-radius:8px;padding:6px 8px;flex:1;min-width:80px;text-align:center}.pipe .step b{display:block;font-size:18px;line-height:1.1}.pipe .arr{color:var(--mut);align-self:center;font-size:16px}
 .prow{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.prow:last-child{margin-bottom:0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto}
+.acts button{flex:0 1 auto;min-height:44px;padding:0 10px;font-size:14px;white-space:nowrap}
+#lowNeed ul{margin:8px 0 4px;padding-left:18px}#lowNeed li{margin:6px 0}
+#adlg{margin:8px 0}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -178,9 +182,10 @@ function sharedQtyHint(p){if(p.id==='cma')return 'не списывается (�
 function parseVariant(l){if(typeof l==='string'){const p=l.split('|');return{typeId:p[0],dbi:+p[1],conn:+p[2]}}
  if(l.variant){const p=String(l.variant).split('|');return{typeId:p[0],dbi:+p[1],conn:+p[2]}}
  return{typeId:l.type,dbi:+l.dbi||14,conn:+l.conn||1}}
-function variantLabel(typeId,dbi,conn){return typeId+' '+dbi+' ('+conn+')'}
+function variantLabel(typeId,dbi,conn){const n=+conn;const cw=n===1?'1 разъём':n+' разъёма';return typeId+' ГГц, '+dbi+' дБи, '+cw}
+function variantLabelFull(d,typeId,dbi,conn){return variantLabel(typeId,dbi,conn)+' — готовых '+(d.stock[hornKey(typeId,dbi)]||0)+', на сварке '+weldAtType(d,typeId,dbi)}
 function listVariants(d){const out=[];[...d.types].sort((a,b)=>ghz(a)-ghz(b)||coll.compare(a.name,b.name)).forEach(t=>{(t.dbis||DEFAULT_DBIS).forEach(dbi=>{(t.conns||DEFAULT_CONNS).forEach(conn=>{
- out.push({id:t.id+'|'+dbi+'|'+conn,label:variantLabel(t.id,dbi,conn),typeId:t.id,dbi,conn,group:t.name})})})});return out}
+ out.push({id:t.id+'|'+dbi+'|'+conn,label:variantLabelFull(d,t.id,dbi,conn),typeId:t.id,dbi,conn,group:t.name})})})});return out}
 function ghz(t){const m=String(t.name||t.id).match(/\d+([.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):1e9}
 function weldCode(typeId,dbi){return typeId+'-'+dbi}
 function parseWeldCode(code,d){const s=String(code||'');
@@ -215,7 +220,44 @@ function blankItems(d){const raw=[];[...d.types].sort((a,b)=>ghz(a)-ghz(b)||coll
  return raw.sort((a,b)=>{const av=(a.stock>0?0:1)-(b.stock>0?0:1);if(av)return av;return ghz(a.t)-ghz(b.t)||a.dbi-b.dbi||coll.compare(a.typeId,b.typeId)})}
 function hornShortHint(d,key){const p=String(key||'').split('|');if(p.length!==3||p[2]!=='horn')return'';
  const w=weldAtType(d,p[0],+p[1]),m=d.stock[blankKey(p[0],+p[1])]||0;
- return 'рупоров не хватает — на сварке '+w+', частей на складе '+m}
+ const bits=[];if(w>0)bits.push('Ещё '+w+' на сварке');if(m>0)bits.push('частей на складе '+m);return bits.join(', ')}
+function shortPlain(d,x){let s='на складе только '+x.have+' из '+x.need;const h=hornShortHint(d,x.key);if(h)s+='. '+h;return s}
+function activeOrderNeed(d){const r={};(d.orders||[]).forEach(o=>{if(orderStatus(o)!=='active')return;
+  const lines=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);
+  requirements(d,lines).forEach(x=>{r[x.key]=(r[x.key]||0)+x.need})});return r}
+function typeHasActivity(d,typeId){const t=(d.types||[]).find(x=>x.id===typeId);if(!t)return false;
+  for(const dbi of (t.dbis||[])){if((d.stock[hornKey(typeId,dbi)]||0)>0)return true;if((d.stock[blankKey(typeId,dbi)]||0)>0)return true;if((d.expected||{})[expectKey(typeId,dbi)])return true;if(weldAtType(d,typeId,dbi)>0)return true}
+  for(const c of (t.conns||[])){if((d.stock[typeId+'|'+c+'|cup']||0)>0)return true}
+  for(const p of (t.parts||[])){if((d.stock[typeId+'|'+p.id]||0)>0)return true}
+  return false}
+function keyInUse(d,k){const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
+  if(f.kind==='blank'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi);return stock>0||exp>0||w>0}
+  if(f.kind==='horn'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi),m=d.stock[blankKey(typeId,f.dbi)]||0;return stock>0||exp>0||w>0||m>0||demand}
+  if(f.kind==='cup')return (d.stock[k]||0)>0||demand||typeHasActivity(d,typeId);
+  if(f.p&&!f.kind){if(f.p.id==='cma')return(d.stock[k]||0)>0;return true}
+  if(f.t&&f.p)return (d.stock[k]||0)>0||demand||(+f.p.qty>0&&typeHasActivity(d,typeId));
+  return(d.stock[k]||0)>0}
+function lowKeys(d){return allKeys(d).filter(k=>cls(k)!=='ok'&&keyInUse(d,k))}
+function rowId(k){return 'row_'+String(k).replace(/[^a-zA-Z0-9]+/g,'_')}
+function goParts(typeId,dbi){invTab='shared';blanksOpen=true;view='inv';adjKey=null;render();const el=$('#'+rowId(blankKey(typeId,dbi)));if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}
+function goLow(k){const f=findPart(D,k);view='inv';if(f.kind==='blank'){invTab='shared';blanksOpen=true}else if(f.t)invTab=f.t.id;else invTab='shared';adjKey=k;render()}
+function lowBanner(){const keys=lowKeys(D);if(!keys.length)return'';
+  const items=keys.map(k=>({key:k,name:partName(D,k),have:D.stock[k]||0,thr:D.thr[k]||0,hint:hornShortHint(D,k)}));
+  const show=items.slice(0,8);
+  return`<div class="msg w" id="lowNeed"><b>Мало на складе: ${items.length} позиц.</b>
+<ul>${show.map(p=>`<li>${esc(p.name)}: ${p.have} (мин. ${p.thr})${p.hint?' · '+esc(p.hint):''} <button style="min-height:36px;display:inline-block;width:auto;margin:0" onclick="goLow('${p.key}')">К позиции</button></li>`).join('')}
+${items.length>8?'<li class="small">и ещё '+(items.length-8)+'</li>':''}</ul></div>`}
+function adjFormHtml(k){if(adjKey!==k)return'';
+  return`<div class="card" id="adlg"><h2>${esc(partName(D,k))}</h2><p>Сейчас: <b>${D.stock[k]||0} ${esc(partUnit(D,k))}</b></p>
+<select id="am"><option value="add">Приход (+ к остатку)</option><option value="set">Корректировка (точный остаток)</option></select>
+<input id="av" type="number" inputmode="decimal" placeholder="Количество, ${esc(partUnit(D,k))}"><input id="an" placeholder="Комментарий (необяз.)">
+<div class="line"><button onclick="adjKey=null;render()">Отмена</button><button class="p" onclick="doAdj('${k}')">Сохранить</button></div></div>`}
+function exportCard(){return`<div class="card"><h2>Экспорт</h2>
+<h3>Остатки склада</h3>
+<div class="line"><button id="exp-xlsx" onclick="doExport('xlsx')">📊 Excel</button><button id="exp-pdf" onclick="doExport('pdf')">📄 PDF</button></div>
+<p class="small">Общие → части рупора и ожидание → ГГц (стаканы и готовые рупоры) → сварка.</p>
+<h3>Заказы</h3>
+<div class="line"><button id="exp-ord-xlsx" onclick="doOrdersExport('xlsx')">📊 Excel</button><button id="exp-ord-pdf" onclick="doOrdersExport('pdf')">📄 PDF</button></div></div>`}
 function weldSendCore(d,rec,n,user,partnerName){n=+n;if(!(n>0)||n!==Math.floor(n))throw Error('Укажите целое количество рупоров');
  const need=2*n,bk=blankKey(rec.typeId,rec.dbi),have=d.stock[bk]||0;
  if(have<need)throw Error('Недостаточно частей на складе (нужно '+need+', есть '+have+')');
@@ -231,8 +273,8 @@ function weldRecvCore(d,rec,m,user,partnerName){m=+m;if(!(m>0)||m!==Math.floor(m
 function findPart(d,k){const p=String(k).split('|');
  if(p.length===1)return{p:(d.shared||[]).find(x=>x.id===p[0])};
  if(p.length===2){const t=(d.types||[]).find(x=>x.id===p[0]);return{t,p:t&&(t.parts||[]).find(x=>x.id===p[1])}};
- if(p.length===3&&p[2]==='horn'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).horn||{name:'Рупор',unit:'шт',qty:1};return{t,p:{...vb,id:'horn'},dbi:+p[1],kind:'horn'}}
- if(p.length===3&&p[2]==='blank'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).blank||{name:'Заготовка рупора',unit:'шт',qty:2};return{t,p:{...vb,id:'blank'},dbi:+p[1],kind:'blank'}}
+ if(p.length===3&&p[2]==='horn'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).horn||{name:'Готовый рупор',unit:'шт',qty:1};return{t,p:{...vb,id:'horn',name:'Готовый рупор'},dbi:+p[1],kind:'horn'}}
+ if(p.length===3&&p[2]==='blank'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).blank||{name:'Части рупора',unit:'шт',qty:2};return{t,p:{...vb,id:'blank',name:'Части рупора'},dbi:+p[1],kind:'blank'}}
  if(p.length===3&&p[2]==='cup'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).cup||{name:'Стакан',unit:'шт',qty:1};return{t,p:{...vb,id:'cup'},conn:+p[1],kind:'cup'}}
  if(p.length===4&&p[3]==='cup'){const t=(d.types||[]).find(x=>x.id===p[0]);const vb=(d.vbom||{}).cup||{name:'Стакан',unit:'шт',qty:1};return{t,p:{...vb,id:'cup'},dbi:+p[1],conn:+p[2],kind:'cup'}}
  return{p:null}}
@@ -253,7 +295,7 @@ function placeOrder(d,lines,user,meta){meta=meta||{};const req=requirements(d,li
  if(!meta.clientId&&!meta.clientName)throw Error('Выберите клиента');if(!meta.deadline)throw Error('Укажите срок');
  const id=(d.orders.length?d.orders[0].id:0)+1,ts=new Date().toISOString();
  const parts=req.map(x=>{const have=d.stock[x.key]||0;const deducted=Math.min(x.need,Math.max(0,have));const short=Math.max(0,x.need-deducted);
-  if(deducted>0){d.stock[x.key]=have-deducted;d.log.unshift({ts,user,key:x.key,name:partName(d,x.key),delta:-deducted,kind:'Заказ #'+id+(short?' (частично)':'')})}
+  if(deducted>0){d.stock[x.key]=have-deducted;d.log.unshift({ts,user,key:x.key,name:partName(d,x.key),delta:-deducted,kind:'Заказ #'+id+(short?' (не хватило)':'')})}
   return{key:x.key,name:partName(d,x.key),need:x.need,have,deducted,short}});
  const shortfalls=parts.filter(p=>p.short>0).map(p=>({key:p.key,name:p.name,need:p.need,have:p.have,short:p.short}));
  const flines=lines.filter(l=>+l.qty>0).map(l=>{const{typeId,dbi,conn}=parseVariant(l);return{variant:typeId+'|'+dbi+'|'+conn,type:typeId,dbi,conn,label:variantLabel(typeId,dbi,conn),name:variantLabel(typeId,dbi,conn),qty:+l.qty}});
@@ -310,7 +352,7 @@ const INV_STOCK_20261109={
 
 let D=null,U=null,ME=null,STATUS='loading',BOOT=false,view='inv',invTab='shared',bomTab='shared',lines=[],flash='',PENDING=false,FT=0;
 let oFilter='',oSort='deadline',oDir=1,hFilter='',hSort='ts',hDir=-1,cliEdit=null,deadMode='days',deadDays=7,orderOpen=null,logOpen=null,buyAlert='';
-let weldFilter='act',weldGhz='all',weldDlg=null,partEdit=null,blanksOpen=false,expDlg=null,weldScroll=false,shipDlg=null;
+let weldFilter='act',weldGhz='all',weldDlg=null,partEdit=null,blanksOpen=false,expDlg=null,weldScroll=false,shipDlg=null,adjKey=null;
 const me=()=>(D&&ME&&D.users.find(u=>u.uid===ME.uid))||ME||{};
 const saveCfg=()=>FB.saveConfig().catch(e=>{bad('Ошибка сохранения: '+FB.err(e));render()});
 function remote(){const a=document.activeElement;if(document.querySelector('nav')&&a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.type!=='file'){PENDING=true;return}render()}
@@ -326,7 +368,8 @@ if(!U||!D){a.innerHTML=authView();flash='';return}
 if(!lines.length){const v=listVariants(D)[0];lines=[{variant:v?v.id:'3-4|14|1',qty:1}]}
 a.innerHTML=`<header><b>SPRUT·CRM</b><span class="small">${esc(me().name)}${me().admin?' (админ)':''} <button onclick="logout()" style="min-height:36px">Выйти</button></span></header><main>${migBanner()}${buyAlert}${Date.now()-FT<5000?flash:''}${({inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
 <nav>${[['inv','📦 Склад'],['weld','🔩 Сварка'],['order','➕ Заказ'],['orders','📋 В работе'],['hist','🗂 Архив'],['set','⚙️ Ещё']].map(([v,t])=>`<button class="${view===v?'on':''}" onclick="go('${v}')">${t}</button>`).join('')}</nav>`;
- if(weldScroll){weldScroll=false;const el=$('#wdlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}}
+ if(weldScroll){weldScroll=false;const el=$('#wdlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}
+ if(adjKey){const el=$('#adlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}}
 const AI='autocapitalize="none" autocorrect="off" spellcheck="false"';
 function authView(){const first=!BOOT;return`<main><form class="card" style="margin-top:12vh" onsubmit="${first?'bootstrap':'login'}();return false"><h2 style="color:var(--acc)">SPRUT·CRM</h2>${flash}
 <p class="small">${first?'Первый запуск: создайте учётную запись администратора.':'Вход только для доверенных лиц. Учётные записи выдаёт администратор.'}</p>
@@ -349,38 +392,37 @@ async function doInvApply(force){if(force&&!confirm('Перезаписать о
 async function doSchemaMig(){try{const notes=await FB.migrateSchema();ok('Схема обновлена');D._migNotes=notes}catch(e){bad(FB.err(e))}render()}
 async function doMig(){if(!confirm('Заменить облачный склад, состав и историю данными этого устройства? (Пользователей нужно будет добавить заново.)'))return;try{await FB.importLocal(migrate(JSON.parse(localStorage.getItem('sprut_crm_v1'))));localStorage.setItem('sprut_migrated','1');ok('Импортировано')}catch(e){bad(FB.err(e))}render()}
 function go(v){view=v;render();scrollTo(0,0)}
-function rowP(k,label,extra){return`<div class="row"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}</span><span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span><button onclick="adjDlg('${k}')">±</button></div>`}
-function invView(){const lowN=allKeys(D).filter(k=>cls(k)!=='ok').length,t=D.types.find(x=>x.id===invTab);if(!t&&invTab!=='shared')invTab='shared';
+function rowP(k,label,extra){return`<div class="row" id="${rowId(k)}"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}</span><span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span><button onclick="adjDlg('${k}')">Изменить</button></div>${adjFormHtml(k)}`}
+function invView(){const t=D.types.find(x=>x.id===invTab);if(!t&&invTab!=='shared')invTab='shared';
  let body='';
  if(invTab==='shared'){const items=blankItems(D);const sumS=items.reduce((s,x)=>s+x.stock,0),sumE=items.reduce((s,x)=>s+x.expected,0);
-  const blanks=`<details class="vsec" ${blanksOpen?'open':''} ontoggle="blanksOpen=this.open"><summary>Части рупора (заготовки) · на складе ${sumS} · ожидается ${sumE}</summary>
-<p class="small">Сначала позиции с наличием, затем по порядку 3-4 14, 3-4 16… Две части = один рупор после сварки. «Ожид.» — поставка от фрезеровщика, «Получ.» зачисляет на склад.</p>
-${items.map(it=>`<div class="row"><span><b>${esc(it.label)}</b><br><span class="small">на складе <span class="${it.stock>0?'ok':'zero'}">${it.stock}</span> · ожидается ${it.expected||0}</span></span>
-<span class="line" style="flex:0 0 auto;max-width:210px"><button onclick="blanksOpen=true;adjDlg('${it.key}')">±</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'add')">Ожид.</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'recv')" ${it.expected? '':'disabled style="opacity:.45"'}>Получ.</button></span></div>`).join('')}
+  const blanks=`<details class="vsec" ${blanksOpen?'open':''} ontoggle="blanksOpen=this.open"><summary>Части рупора · на складе ${sumS} · ожидается ${sumE}</summary>
+<p class="small">Сначала позиции с наличием, затем по порядку 3-4 14, 3-4 16… Две части = один готовый рупор после сварки. «Ждём поставку» — от фрезеровщика, «Получили» зачисляет на склад.</p>
+${items.map(it=>`<div class="row" id="${rowId(it.key)}"><span><b>${esc(it.label)}</b><br><span class="small">на складе <span class="${it.stock>0?'ok':'zero'}">${it.stock}</span> · ожидается ${it.expected||0}</span></span>
+<span class="acts"><button onclick="blanksOpen=true;adjDlg('${it.key}')">Изменить</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'add')">Ждём поставку</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'recv')" ${it.expected? '':'disabled style="opacity:.45"'}>Получили</button></span></div>${adjFormHtml(it.key)}`).join('')}
 </details>${expDlgHtml()}`;
   body=`<div class="card"><h2>Общие комплектующие</h2>${D.shared.map(p=>rowP(p.id,p.name,'мин. '+(D.thr[p.id]||0)+' '+p.unit+' · '+sharedQtyHint(p))).join('')||'<p class="small">Нет деталей</p>'}${blanks}</div>`}
  else if(t){const ghzParts=(t.parts||[]).map(p=>rowP(t.id+'|'+p.id,p.name,'мин. '+(D.thr[t.id+'|'+p.id]||0)+' · на 1 ант.: '+p.qty)).join('');
   const cups=(t.conns||[]).map(c=>{const ck=t.id+'|'+c+'|cup';return rowP(ck,'Стакан · '+c+' разъём.','общий на весь '+esc(t.name)+' · мин. '+(D.thr[ck]||0))}).join('');
-  const horns=(t.dbis||[]).map(dbi=>{const hk=t.id+'|'+dbi+'|horn';const bk=t.id+'|'+dbi+'|blank';
-   const warn=cls(hk)!=='ok'||cls(bk)!=='ok';
-   const exp=(D.expected||{})[expectKey(t.id,dbi)]||0;
-   return`<details class="vsec" open><summary>${dbi} дБи ${warn?'⚠️':''}</summary>${rowP(hk,'Рупор','×'+(D.vbom?.horn?.qty??1)+' на антенну · мин. '+(D.thr[hk]||0))}${rowP(bk,'Заготовка рупора','2 шт = 1 рупор · ожидается '+exp+' · мин. '+(D.thr[bk]||0))}</details>`}).join('');
-  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы (на весь диапазон)</h3>${cups}<h3>Рупоры / заготовки по дБи</h3>${horns}${ghzParts?`<h3>Прочее</h3>${ghzParts}`:''}</div>`}
+  const horns=(t.dbis||[]).map(dbi=>{const hk=t.id+'|'+dbi+'|horn';
+   const pipe=hornPipe(D,t.id,dbi);const warn=cls(hk)!=='ok'&&keyInUse(D,hk);
+   return`<details class="vsec" open><summary>${dbi} дБи ${warn?'⚠️':''}</summary>${rowP(hk,'Готовый рупор','×'+(D.vbom?.horn?.qty??1)+' на антенну · мин. '+(D.thr[hk]||0))}
+<p class="small">На сварке: ${pipe.welding}. Части рупора — в разделе «Общие».</p>
+<button class="btn-w" onclick="goParts('${t.id}',${dbi})">Перейти к частям</button></details>`}).join('');
+  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы (на весь диапазон)</h3>${cups}<h3>Готовые рупоры по дБи</h3>${horns}<p class="small"><button onclick="goParts('${t.id}',${(t.dbis||[14])[0]})">Перейти к частям</button></p>${ghzParts?`<h3>Прочее</h3>${ghzParts}`:''}</div>`}
  const buys=buyAlertVisible()?openShortfalls():[];
- return`${lowN?`<div class="msg w">⚠️ Мало на складе: ${lowN} позиц.</div>`:''}${buys.length?`<div class="msg e" id="buyNeed"><b>Докупить по заказам в работе</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Не хватает</th></tr>${buys.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button class="p btn-w" style="margin-top:8px" onclick="dismissBuy()">Уже решено</button></div>`:''}<div class="tabs"><button class="${invTab==='shared'?'on':''}" onclick="invTab='shared';render()">Общие</button>${D.types.map(t=>`<button class="${invTab===t.id?'on':''}" onclick="invTab='${t.id}';render()">${esc(t.name)}${warnType(t)?' ⚠️':''}</button>`).join('')}</div>${body}
-<div class="card"><h2>Экспорт остатков</h2><div class="line"><button id="exp-xlsx" onclick="doExport('xlsx')">📊 Excel</button><button id="exp-pdf" onclick="doExport('pdf')">📄 PDF</button></div><p class="small">Структура: общие → части рупора и ожидание → ГГц (стаканы 1/2) → рупоры и заготовки по дБи → конвейер сварки.</p></div><div id="dlg"></div>`}
-function warnType(t){return allKeys({types:[t],shared:[],vbom:D.vbom}).some(k=>cls(k)!=='ok')}
-function adjDlg(k){$('#dlg').innerHTML=`<div class="card"><h2>${esc(partName(D,k))}</h2><p>Сейчас: <b>${D.stock[k]||0} ${esc(partUnit(D,k))}</b></p><select id="am"><option value="add">Приход (+ к остатку)</option><option value="set">Корректировка (точный остаток)</option></select>
-<input id="av" type="number" inputmode="decimal" placeholder="Количество, ${esc(partUnit(D,k))}"><input id="an" placeholder="Комментарий (необяз.)"><div class="line"><button onclick="$('#dlg').innerHTML=''">Отмена</button><button class="p" onclick="doAdj('${k}')">Сохранить</button></div></div>`;$('#dlg').scrollIntoView()}
-async function doAdj(k){try{await FB.adjust(k,$('#av').value,$('#am').value,$('#an').value.trim());ok('Сохранено')}catch(e){bad(FB.err(e))}render()}
+ return`${lowBanner()}${buys.length?`<div class="msg e" id="buyNeed"><b>Докупить по заказам в работе</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Не хватает</th></tr>${buys.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button class="p btn-w" style="margin-top:8px" onclick="dismissBuy()">Уже решено</button></div>`:''}<div class="tabs"><button class="${invTab==='shared'?'on':''}" onclick="invTab='shared';render()">Общие</button>${D.types.map(t=>`<button class="${invTab===t.id?'on':''}" onclick="invTab='${t.id}';render()">${esc(t.name)}${warnType(t)?' ⚠️':''}</button>`).join('')}</div>${body}`}
+function warnType(t){return allKeys({types:[t],shared:[],vbom:D.vbom}).some(k=>cls(k)!=='ok'&&keyInUse(D,k))}
+function adjDlg(k){adjKey=k;render()}
+async function doAdj(k){try{await FB.adjust(k,$('#av').value,$('#am').value,$('#an').value.trim());adjKey=null;ok('Сохранено')}catch(e){bad(FB.err(e))}render()}
 function expectDlg(typeId,dbi,mode){blanksOpen=true;expDlg={typeId,dbi,mode};invTab='shared';view='inv';render();const el=$('#edlg');if(el)el.scrollIntoView()}
 function expDlgHtml(){if(!expDlg)return'';
  const{typeId,dbi,mode}=expDlg,ek=expectKey(typeId,dbi),bk=blankKey(typeId,dbi);
- const have=(D.expected||{})[ek]||0,stock=D.stock[bk]||0,title=mode==='add'?'Ожидается от поставщика':'Получили от поставщика';
+ const have=(D.expected||{})[ek]||0,stock=D.stock[bk]||0,title=mode==='add'?'Ждём поставку':'Получили от поставщика';
  return`<div class="card" id="edlg" style="margin-top:10px"><h2>${title}</h2>
-<p>Тип: <b>${esc(hornLabel(typeId,dbi))}</b><br>На складе: <b>${stock}</b> · ожидается: <b>${have}</b></p>
+<p>Тип: <b>${esc(hornLabel(typeId,dbi))}</b><br>Части на складе: <b>${stock}</b> · ожидается: <b>${have}</b></p>
 <label class="small">Количество частей</label><input id="exqty" type="number" min="1" step="1" value="${mode==='recv'?have||1:1}">
-<p class="small">${mode==='add'?'Прибавится к «ожидается». Когда детали приедут — нажмите «Получ.».':'Спишется из «ожидается» и добавится к частям на складе. Можно принять частично.'}</p>
+<p class="small">${mode==='add'?'Прибавится к «ожидается». Когда детали приедут — нажмите «Получили».':'Спишется из «ожидается» и добавится к частям на складе. Можно принять не всё сразу.'}</p>
 <div class="line"><button onclick="expDlg=null;blanksOpen=true;render()">Отмена</button><button class="p" onclick="doExpect()">${mode==='add'?'Записать ожидание':'Зачислить на склад'}</button></div></div>`}
 async function doExpect(){const q=$('#exqty')&&$('#exqty').value;try{
   if(expDlg.mode==='add'){const r=await FB.expectAdd(expDlg.typeId,expDlg.dbi,q);ok('Ожидается '+r.n+' частей «'+hornLabel(expDlg.typeId,expDlg.dbi)+'» (всего '+r.expected+')')}
@@ -404,17 +446,19 @@ function updDead(){const f=$('#dfield');if(!f)return;f.innerHTML=deadMode==='day
 function resolveDeadline(){if(deadMode==='date'){const v=$('#ddate')&&$('#ddate').value;if(!v)throw Error('Укажите дату срока');return v}
  const n=+(($('#ddays')&&$('#ddays').value)||deadDays||7);if(!(n>0))throw Error('Укажите число дней');const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function prevHtml(){const req=requirements(D,lines),sh=req.some(x=>x.short>0);
- const hints=req.filter(x=>x.short>0&&String(x.key).endsWith('|horn')).map(x=>hornShortHint(D,x.key)).filter(Boolean);
- return`<div class="card"><h2>Потребуется</h2><table><tr><th>Деталь</th><th>Нужно</th><th>Есть</th><th>Спишут</th><th>Докупить</th></tr>${req.map(x=>{const ded=Math.min(x.need,Math.max(0,x.have));const hint=x.short?hornShortHint(D,x.key):'';return`<tr><td>${esc(partName(D,x.key))}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td>${x.need}</td><td class="${x.short?'zero':'ok'}">${x.have}</td><td>${ded}</td><td class="${x.short?'zero':''}">${x.short||'—'}</td></tr>`}).join('')}</table>
-${sh?'<div class="msg w">⚠️ Не хватает комплектующих — заказ можно провести. Недостающее спишется как 0; появится список на докупку.'+(hints.length?'<br>'+hints.map(esc).join('<br>'):'')+'</div>':''}<button id="confirm" class="p btn-w" ${!req.length?'disabled style="opacity:.4"':''} onclick="doOrder()">Подтвердить и списать</button></div>`}
+ const warns=req.filter(x=>x.short>0);
+ const one=warns.length===1?warns[0]:null;
+ const banner=one?('Можно оформить, но '+shortPlain(D,one)+'.'):warns.length?('Можно оформить, но:<br>'+warns.map(x=>'• '+esc(partName(D,x.key))+': '+shortPlain(D,x)).join('<br>')):'';
+ return`<div class="card"><h2>Потребуется</h2><table><tr><th>Деталь</th><th>Нужно</th><th>На складе</th><th>Не хватает</th></tr>${req.map(x=>{const hint=x.short?hornShortHint(D,x.key):'';return`<tr><td>${esc(partName(D,x.key))}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td>${x.need}</td><td class="${x.short?'zero':'ok'}">${x.have}</td><td class="${x.short?'zero':''}">${x.short||'—'}</td></tr>`}).join('')}</table>
+${sh?'<div class="msg w">⚠️ '+banner+'</div>':''}<button id="confirm" class="p btn-w" ${!req.length?'disabled style="opacity:.4"':''} onclick="doOrder()">Оформить заказ</button></div>`}
 function updPrev(){const p=$('#prev');if(p)p.innerHTML=prevHtml()}
 async function doOrder(){const btn=$('#confirm');if(btn)btn.disabled=true;
  try{const cid=$('#oclient')&&$('#oclient').value;const cl=(D.clients||[]).find(c=>c._id===cid);if(!cl)throw Error('Сначала добавьте клиента');
   const deadline=resolveDeadline();const r=await FB.order(lines,{clientId:cl._id,clientName:cl.name,deadline,note:($('#on')&&$('#on').value.trim())||''});
   const id=typeof r==='object'?r.id:r; const sf=(r&&r.shortfalls)||[];
   lines=[{variant:listVariants(D)[0].id,qty:1}];
-  if(sf.length){buyAlert=`<div class="msg e" id="buyAlert"><b>Заказ #${id}: нужно докупить</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Нужно</th><th>Было</th><th>Не хватает</th></tr>${sf.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td>${p.need}</td><td>${p.have}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button onclick="buyAlert='';render()" style="margin-top:8px">Скрыть</button></div>`;ok(`Заказ #${id} создан (частичное списание)`)}
-  else{buyAlert='';ok(`Заказ #${id} в работе, комплектующие списаны`)}
+  if(sf.length){buyAlert=`<div class="msg e" id="buyAlert"><b>Заказ #${id}: нужно докупить</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Нужно</th><th>Было</th><th>Не хватает</th></tr>${sf.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td>${p.need}</td><td>${p.have}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button onclick="buyAlert='';render()" style="margin-top:8px">Скрыть</button></div>`;ok(`Заказ #${id} оформлен. На складе не хватило всего — см. список докупки`)}
+  else{buyAlert='';ok(`Заказ #${id} оформлен, комплектующие списаны`)}
   view='orders'}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 function linesSummary(o){return(o.lines||[]).map(l=>l.qty+'× '+(l.label||l.name||l.variant||(l.type+' ГГц'))).join(', ')}
 function dlCell(o){const st=orderStatus(o);if(st!=='active')return fmtD(o.deadline);
@@ -468,7 +512,7 @@ function orderRow(o,mode){const open=orderOpen===o._id;const d=daysLeft(o.deadli
  const tot=orderTotals(o);const prog=`<span class="small">Отгружено ${tot.shipped} из ${tot.total}</span>`;
  const head=mode==='active'
   ?`<tr class="${rowCls}" style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';if(shipDlg&&shipDlg.oid!=='${o._id}')shipDlg=null;render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||'—')}<br><span class="small">${esc(o.user||'')}</span></td><td>${esc(linesSummary(o))}<br>${prog}</td><td class="small">${fmt(o.ts)}</td><td>${fmtD(o.deadline)}</td><td>${dlCell(o)}</td>
-<td onclick="event.stopPropagation()"><button style="min-height:36px" title="Отгрузить остаток и закрыть" onclick="doComplete('${o._id}')">✓</button> <button class="d" style="min-height:36px" onclick="doCancel('${o._id}')">✕</button></td></tr>`
+<td onclick="event.stopPropagation()"><div class="acts" style="flex-direction:column;align-items:stretch"><button style="min-height:40px;white-space:normal" title="Отгрузить остаток и закрыть" onclick="doComplete('${o._id}')">Отгрузить остаток</button> <button class="d" style="min-height:40px;white-space:normal" onclick="doCancel('${o._id}')">Отменить заказ</button></div></td></tr>`
   :`<tr style="cursor:pointer" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';render()"><td>${o.id}${shortMark}</td><td>${esc(o.clientName||o.note||'—')}</td><td>${esc(linesSummary(o))}<br>${prog}${shipDates(o).length?'<br><span class="small">Отгрузки: '+shipDates(o).map(fmtD).join(', ')+'</span>':''}</td><td class="small">${fmt(o.ts)}</td><td class="small">${fmtD(o.deadline)}</td><td>${stChip(o)}${o.doneAt?'<br><span class="small">'+fmt(o.doneAt)+'</span>':o.cancelledAt?'<br><span class="small">'+fmt(o.cancelledAt)+'</span>':''}${shipDates(o).length?'<br><span class="small">'+shipDates(o).map(fmtD).join(', ')+'</span>':''}</td><td class="small">${esc(o.user||'')}</td></tr>`;
  const detail=open?`<tr><td colspan="7" style="background:#161b20">${shipBlock(o,mode)}${partsBlock(o)}<p class="small">▲ Нажмите строку заказа, чтобы свернуть</p></td></tr>`:'';
  return head+detail}
@@ -478,7 +522,7 @@ function ordersView(){const list=sortOrders((D.orders||[]).filter(o=>orderStatus
 <button style="flex:0 0 48px" onclick="oDir*=-1;render()">${oDir>0?'↑':'↓'}</button></div>
 <div class="scroll"><table><tr><th>#</th><th>Клиент</th><th>Антенны</th><th>Создан</th><th>Срок</th><th>Ост.</th><th></th></tr>
 ${list.map(o=>orderRow(o,'active')).join('')||'<tr><td colspan="7" class="small">Нет заказов в работе</td></tr>'}</table></div>
-<p class="small">Строка — состав и отгрузки. «Отгрузить» — часть заказа с датой. ✓ — отгрузить весь остаток и закрыть. ✕ — отмена (если ещё не было отгрузок).</p></div>`}
+<p class="small">Строка — состав и отгрузки. «Отгрузить» — часть заказа с датой. «Отгрузить остаток» — закрыть всё сразу. «Отменить заказ» — если ещё не было отгрузок.</p></div>`}
 async function doComplete(oid){const o=(D.orders||[]).find(x=>x._id===oid);const rem=o?orderTotals(o).remaining:0;
  if(!confirm(rem>0?'Отгрузить весь остаток ('+rem+') и закрыть заказ?':'Отметить заказ выполненным?'))return;
  try{const r=await FB.completeOrder(oid);ok(r&&r.closed!==false&&rem>0?'Остаток отгружен, заказ в архиве':'Заказ выполнен')}catch(e){bad(FB.err(e))}render()}
@@ -504,7 +548,7 @@ function histView(){const list=sortOrders((D.orders||[]).filter(o=>orderStatus(o
 ${list.map(o=>orderRow(o,'hist')).join('')||'<tr><td colspan="7" class="small">Пусто</td></tr>'}</table></div>
 <p class="small">Один заказ — одна строка. Нажмите, чтобы увидеть отгрузки (с датами) и списанные детали.</p></div>
 <div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход и корректировки — отдельно.</p><table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table></div>`}
-function setView(){return clientsCard()+(me().admin?adminCards():'<div class="card"><p>Настройки BOM доступны администратору.</p></div>')+backup()}
+function setView(){return clientsCard()+exportCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup()}
 function clientsCard(){const list=[...(D.clients||[])].sort((a,b)=>coll.compare(a.name,b.name));
  const ed=cliEdit;return`<div class="card"><h2>Клиенты</h2>
 ${list.map((c,i)=>`<div class="row"><span><b>${esc(c.name)}</b>${c.contact?' · '+esc(c.contact):''}${c.phone?'<br><span class="small">'+esc(c.phone)+'</span>':''}${c.notes?'<br><span class="small">'+esc(c.notes)+'</span>':''}</span>
@@ -522,7 +566,7 @@ function adminCards(){const t=D.types.find(x=>x.id===bomTab);if(!t&&bomTab!=='sh
 ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.trim()){D.types.find(x=>x.id==='${tid}').name=this.value.trim();saveCfg();render()}"><button class="d" style="flex:0 0 auto" onclick="tDel('${tid}')">Удалить тип</button></div>
 <label class="small">дБи через запятую</label><input value="${(t.dbis||[]).join(',')}" onchange="setDbis('${tid}',this.value)">
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
-<p class="small">Рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Заготовка: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
+<p class="small">Готовый рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Части рупора: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
 <h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. CMA 20 = число разъёмов, только 3-4 ГГц; CMA 15 — только 5-6 ГГц; CMA 12 — остальные диапазоны. Старый «CMA разъём» не списывается (остаток сохранён). Заглушка = 1 при 1 разъёме, 0 при 2.</p>'}
 <table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
@@ -531,7 +575,7 @@ ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.tri
 <form onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/мл)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
 ${t?'':`<h3>Нормы рупора / стакана</h3><div class="line"><label class="small">Рупор ×<input type="number" style="margin:0" value="${D.vbom?.horn?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.horn=D.vbom.horn||{name:'Рупор',unit:'шт'};D.vbom.horn.qty=+this.value||1;D.vbom.horn.name='Рупор';saveCfg()"></label>
 <label class="small">Стакан ×<input type="number" style="margin:0" value="${D.vbom?.cup?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.cup=D.vbom.cup||{name:'Стакан',unit:'шт'};D.vbom.cup.qty=+this.value||1;saveCfg()"></label></div>
-<p class="small">Заготовка рупора учитывается отдельно (склад ±); на антенну не списывается — только через сварку → рупор.</p>`}</div>${partnersCard()}`}
+<p class="small">Части рупора учитываются отдельно (кнопка «Изменить»); на антенну не списываются — только через сварку → готовый рупор.</p>`}</div>${partnersCard()}`}
 function setDbis(tid,val){const t=D.types.find(x=>x.id===tid);const arr=val.split(/[,;\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b);if(!arr.length)return alert('Нужен хотя бы один дБи');
  const removed=(t.dbis||[]).filter(x=>!arr.includes(x));if(removed.length&&!confirm('Удалить варианты дБи '+removed.join(', ')+' и их остатки?'))return render();
  removed.forEach(dbi=>{delete D.stock[tid+'|'+dbi+'|horn'];delete D.thr[tid+'|'+dbi+'|horn'];delete D.stock[tid+'|'+dbi+'|blank'];delete D.thr[tid+'|'+dbi+'|blank']});
@@ -582,19 +626,19 @@ function weldView(){if(needsMig(D))return`<div class="card"><p class="small">С�
  const cards=shown.map(p=>{
   const by=p.partners.length?p.partners.map(x=>esc(x.name)+' '+x.rem).join(', '):'никого';
   return`<div class="prow"><b>${esc(p.label)}</b>${p.expected?` <span class="small">ожидается ${p.expected} ч.</span>`:''}
-<div class="pipe"><div class="step"><span class="small">части</span><b class="${p.blanks?'ok':'zero'}">${p.blanks}</b></div><div class="arr">→</div>
+<div class="pipe"><div class="step"><span class="small">части на складе</span><b class="${p.blanks?'ok':'zero'}">${p.blanks}</b></div><div class="arr">→</div>
 <div class="step"><span class="small">на сварке</span><b class="${p.welding?'low':''}">${p.welding}</b><div class="small">${p.welding?by:'—'}</div></div><div class="arr">→</div>
-<div class="step"><span class="small">рупоры</span><b class="${p.horns?'ok':'zero'}">${p.horns}</b></div></div>
+<div class="step"><span class="small">готовые рупоры</span><b class="${p.horns?'ok':'zero'}">${p.horns}</b></div></div>
 <div class="line" style="margin-top:8px"><button onclick="openWeldDlg('send','${p.code||weldCode(p.typeId,p.dbi)}')">Отправить</button><button ${p.welding?'':'disabled style="opacity:.45"'} onclick="openWeldDlg('recv','${p.code||weldCode(p.typeId,p.dbi)}')">Принять</button></div></div>`}).join('')||'<p class="small">Нет строк по фильтру.</p>';
  const dlg=weldDlgHtml();
  const pTot=partners.map(pr=>{let rec=0,ret=0;codes.forEach(c=>{const w=weldRec(pr._id,c.code,map);rec+=+w.received||0;ret+=+w.returned||0});return{name:pr.name,received:rec,returned:ret,rem:Math.max(0,rec-ret)}});
- return`<div class="card"><h2>Сварка — конвейер</h2>
-<p class="small">Части на складе → на сварке у партнёра → готовые рупоры. Отправили N рупоров: −2N частей, на сварке +N. Приняли M: со сварки −M, рупоры +M. Неполный возврат так и остаётся «на сварке».</p>
+ return`<div class="card"><h2>Сварка</h2>
+<p class="small">Части на складе → на сварке у партнёра → готовые рупоры. Отправили N рупоров: −2N частей, на сварке +N. Приняли M: со сварки −M, готовые рупоры +M. Неполный возврат так и остаётся «на сварке».</p>
 <div class="line"><button class="p" onclick="openWeldDlg('send')">Отправить</button><button class="p" onclick="openWeldDlg('recv')">Принять</button></div>
 ${dlg}
 <div class="line" style="flex-wrap:wrap"><select style="max-width:170px" onchange="weldFilter=this.value;render()"><option value="act" ${weldFilter==='act'?'selected':''}>С наличием / движением</option><option value="rem" ${weldFilter==='rem'?'selected':''}>На сварке</option><option value="parts" ${weldFilter==='parts'?'selected':''}>Есть части</option><option value="all" ${weldFilter==='all'?'selected':''}>Все типы</option></select>
 <select style="max-width:160px" onchange="weldGhz=this.value;render()"><option value="all" ${weldGhz==='all'?'selected':''}>Все ГГц</option><option value="sheet" ${weldGhz==='sheet'?'selected':''}>5–9 ГГц</option></select></div>
-<div class="pipe" style="margin:10px 0"><div class="step"><span class="small">части, сумма</span><b>${totals.blanks}</b></div><div class="arr">→</div><div class="step"><span class="small">на сварке</span><b class="${totals.welding?'low':''}">${totals.welding}</b></div><div class="arr">→</div><div class="step"><span class="small">рупоры, сумма</span><b>${totals.horns}</b></div></div>
+<div class="pipe" style="margin:10px 0"><div class="step"><span class="small">части на складе, сумма</span><b>${totals.blanks}</b></div><div class="arr">→</div><div class="step"><span class="small">на сварке</span><b class="${totals.welding?'low':''}">${totals.welding}</b></div><div class="arr">→</div><div class="step"><span class="small">готовые рупоры, сумма</span><b>${totals.horns}</b></div></div>
 ${cards}
 <p class="small">По партнёрам: ${pTot.map(t=>esc(t.name)+' — отправили '+t.received+', вернули '+t.returned+', на сварке '+t.rem).join('; ')||'—'}${totals.expected?' · ожидается частей: '+totals.expected:''}.</p></div>
 <div class="card"><h2>Журнал сварки</h2><table><tr><th>Когда</th><th>Операция</th><th>Кол-во</th></tr>
