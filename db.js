@@ -134,6 +134,7 @@ W.FB={err,email,
  async applyXlsxImport(force){if(!me().admin)throw Error('Только администратор');
   const pack=typeof XLSX_IMPORT_20261129!=='undefined'?XLSX_IMPORT_20261129:null;
   if(!pack||!pack.stock)throw Error('Нет данных импорта');
+  if(D.xlsxImportApplied==='2026-11-30')throw Error('Импорт 29.11 нельзя повторить: уже применено обновление 30.11.2026');
   if(!force&&D.xlsxImportApplied===pack.id)return{already:true};
   const ts=new Date().toISOString();
   const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -182,6 +183,87 @@ W.FB={err,email,
   const notes=Object.values((pack.skipped||{}));
   notes.unshift('Импорт таблиц 29.11.2026: остатков изменено '+stockChanged+' из '+Object.keys(pack.stock).length+'; клиентов '+cliWrites.length+'; заказов '+orderWrites.length+' (выполненных '+(pack.orders.filter(o=>o.status==='done').length)+', частично '+(pack.orders.filter(o=>o.status==='partial').length)+', в работе '+(pack.orders.filter(o=>o.status==='active').length)+'); записей сварки '+weldWrites.length+'. Повтор не дублирует заказы (те же id).');
   return{stockChanged,stockTotal:Object.keys(pack.stock).length,clients:cliWrites.length,orders:orderWrites.length,welding:weldWrites.length,notes}},
+
+ async applyXlsxImport30(force){if(!me().admin)throw Error('Только администратор');
+  const pack=typeof XLSX_IMPORT_20261130!=='undefined'?XLSX_IMPORT_20261130:null;
+  if(!pack||!pack.id)throw Error('Нет данных обновления 30.11');
+  const rank=D.xlsxImportApplied==='2026-11-30'?2:D.xlsxImportApplied==='2026-11-29'?1:0;
+  if(rank<1)throw Error('Сначала выполните импорт таблиц 29.11.2026');
+  if(!force&&rank>=2)return{already:true};
+  const ts=new Date().toISOString();
+  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const stSnap=await F.getDoc(R.stock);const st=stSnap.data()||{stock:{},next:1,expected:{}};
+  const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,stock:{...st.stock},log:[]};
+  const notes=[];
+  const cliSnap=await F.getDocs(F.collection(db,'clients'));
+  const cliByKey={};const cliByName={};
+  cliSnap.docs.forEach(doc=>{const x=doc.data()||{};if(x.importKey)cliByKey[x.importKey]=doc;cliByName[norm(x.name)]=doc;if(x.importFull)cliByName[norm(x.importFull)]=doc});
+  const cliWrites=[];
+  (pack.clients||[]).forEach(c=>{
+    const existing=cliByKey[c.importKey]||cliByName[norm(c.name)]||cliByName[norm(c.full)];
+    if(!existing){notes.push('Клиент '+(c.name||c.importKey)+' не найден — пропущен');return}
+    const prev=existing.data()||{};
+    const add=c.notesAdd||c.notes||'';
+    let notes0=prev.notes||'';
+    if(add&&notes0.indexOf(add)<0)notes0=(notes0?String(notes0).replace(/\s+$/,'')+'. ':'')+add;
+    const data={notes:notes0,updated:ts};
+    if(c.importFull)data.importFull=c.importFull;
+    cliWrites.push({id:existing.id,data})});
+  const ordSnap=await F.getDocs(F.collection(db,'orders'));
+  const byKey={};const usedIds=new Set();
+  ordSnap.docs.forEach(doc=>{const x=doc.data()||{};if(x.importKey)byKey[x.importKey]={ref:doc.ref,id:doc.id,data:x};if(x.id)usedIds.add(+x.id)});
+  const orderWrites=[];
+  let shipmentsAdded=0,ordersCreated=0,ordersUpdated=0,skippedShips=0;
+  const applyShips=(o,spec)=>{
+    if(o.status==='cancelled'){notes.push('Заказ #'+o.id+' отменён в приложении — отгрузки 30.11 не записывались');return o}
+    o.shipments=o.shipments||[];
+    const have=new Set(o.shipments.map(s=>s.id));
+    (spec.shipments||[]).forEach(sh=>{
+      if(have.has(sh.id))return;
+      const overflow=(sh.lines||[]).some(l=>{
+        const i=l.i!=null?+l.i:(o.lines||[]).findIndex(x=>lineKey(x)===lineKey(l));
+        if(i<0||!(o.lines||[])[i])return true;
+        return(+l.qty||0)>lineRemaining(o,i)});
+      if(overflow){skippedShips++;notes.push('Отгрузка '+sh.date+' по заказу #'+o.id+' не записана: в заказе уже есть отгрузки, остатка не хватает');return}
+      const lines=(sh.lines||[]).map(l=>{
+        const i=l.i!=null?+l.i:(o.lines||[]).findIndex(x=>lineKey(x)===lineKey(l));
+        const line=(o.lines||[])[i];
+        return{i,variant:line?lineKey(line):l.variant,label:(line&&line.label)||l.label||l.variant,qty:+l.qty}});
+      const rec={id:sh.id,date:sh.date,ts:sh.ts||(sh.date+'T12:00:00.000Z'),user:sh.user||'импорт',note:sh.note||'',lines,importId:pack.id};
+      if(isReserveOrder(o)){deductShip(d,o,lines.map(l=>({i:l.i,qty:l.qty})),rec.ts,rec.user);rec.stockDeducted=true}
+      o.shipments.push(rec);have.add(rec.id);shipmentsAdded++});
+    const tot=orderTotals(o);
+    if(tot.remaining<=0){o.status='done';o.doneAt=o.doneAt||ts;o.doneDate=o.doneDate||((o.shipments.slice(-1)[0]||{}).date||'');o.doneBy=o.doneBy||'импорт';o.doneHow=o.doneHow||'shipped'}
+    else if(tot.shipped>0)o.status='partial';
+    if(spec.noteAdd&&String(o.note||'').indexOf(spec.noteAdd)<0)o.note=(o.note?String(o.note).replace(/\s+$/,'')+'. ':'')+spec.noteAdd;
+    o.updated=ts;o.importUpdate=pack.id;return o};
+  (pack.orders||[]).forEach(spec=>{
+    const existing=byKey[spec.importKey];
+    if(existing){const o=JSON.parse(JSON.stringify(existing.data));applyShips(o,spec);orderWrites.push({ref:existing.ref,data:o});ordersUpdated++;return}
+    if(!spec.create){notes.push('Заказ '+spec.importKey+' не найден — пропущен');return}
+    let id=+spec.id||0;if(!id||usedIds.has(id)){id=Math.max(+st.next||1,9020,...usedIds);while(usedIds.has(id))id++}
+    usedIds.add(id);
+    const o={id,ts:spec.ts,user:spec.user||'импорт',status:spec.status||'active',stockMode:'reserve',clientId:'',clientName:spec.clientName,deadline:spec.deadline||'',note:spec.note||'',lines:spec.lines||[],shipments:[],parts:[],shortfalls:[],hasShortfall:false,importId:pack.id,importKey:spec.importKey,uid:ME.uid,created:ts};
+    const cli=cliByName[norm(spec.clientName)]||cliByName[norm(spec.clientFull)]||cliByKey['xlsx-2026-11-29|client|'+(spec.clientFull||spec.clientName)];
+    if(cli)o.clientId=cli.id;
+    applyShips(o,spec);
+    const ref=F.doc(db,'orders',spec.docId||('imp-20261130-'+id));
+    orderWrites.push({ref,data:o});ordersCreated++;byKey[spec.importKey]={ref,id:spec.docId,data:o}});
+  const next=Math.max(+st.next||1,9021,...[...usedIds].map(n=>n+1));
+  const logs=d.log.map(l=>({...l,uid:ME.uid}));
+  const ops=[];
+  ops.push(()=>{const b=F.writeBatch(db);
+    b.set(R.stock,{stock:d.stock,expected:st.expected||{},next,buyDismissedThrough:st.buyDismissedThrough||0,buyDismissedSig:st.buyDismissedSig||'',buyDismissedAt:st.buyDismissedAt||null,buyDismissedBy:st.buyDismissedBy||null},{merge:true});
+    b.set(R.cfg,{xlsxImportApplied:pack.id,xlsxImportAppliedAt:ts},{merge:true});
+    cliWrites.forEach(x=>b.set(F.doc(db,'clients',x.id),x.data,{merge:true}));
+    orderWrites.forEach(x=>b.set(x.ref,x.data));
+    return b.commit()});
+  for(let i=0;i<logs.length;i+=400){const chunk=logs.slice(i,i+400);
+    ops.push(()=>{const b=F.writeBatch(db);chunk.forEach(l=>b.set(F.doc(F.collection(db,'log')),l));return b.commit()})}
+  for(const op of ops)await op();
+  D.xlsxImportApplied=pack.id;D.xlsxImportAppliedAt=ts;D.stock=d.stock;
+  notes.unshift('Обновление 30.11.2026: новых заказов '+ordersCreated+', обновлено заказов '+ordersUpdated+', новых отгрузок '+shipmentsAdded+(skippedShips?', пропущено отгрузок '+skippedShips:'')+', записей списания '+logs.length+'. Повтор не дублирует отгрузки и не списывает склад дважды. Ноябрьская история и заказы из приложения не удалялись.');
+  return{ordersCreated,ordersUpdated,shipmentsAdded,skippedShips,stockLogs:logs.length,notes:notes.concat(Object.values(pack.skipped||{}))}},
 
  saveConfig(){return F.setDoc(R.cfg,cfgData())},
  async createUser(l,p,admin){const a2=initializeApp(firebaseConfig,'sec'+Date.now()),au2=getAuth(a2);
