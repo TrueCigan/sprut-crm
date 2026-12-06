@@ -1,44 +1,88 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SprutTactical CRM</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12161a"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>SprutTactical CRM</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#12161a;--card:#1c2228;--line:#2c353d;--acc:#8fbf3f;--warn:#e0a030;--bad:#e0503c;--tx:#e6e9ec;--mut:#8a96a0}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;padding-bottom:80px}
-header{position:sticky;top:0;background:#0d1013;border-bottom:2px solid var(--acc);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
-header b{letter-spacing:2px;color:var(--acc)}main{padding:12px;max-width:720px;margin:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-h2{font-size:18px;margin:8px 0}h3{font-size:15px;color:var(--mut);margin:12px 0 6px;text-transform:uppercase;letter-spacing:1px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}.row:last-child{border:0}
-.low{color:var(--warn);font-weight:700}.zero{color:var(--bad);font-weight:700}.ok{color:var(--acc)}
-button,select,input,textarea{font:inherit;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#252d34;color:var(--tx);padding:0 14px}
-input,select,textarea{width:100%;margin:4px 0 10px}textarea{padding:10px 14px;min-height:80px}button.p{background:var(--acc);color:#111;font-weight:700;border:0}button.d{background:var(--bad);border:0}
-.btn-w{width:100%;margin-top:6px}nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0d1013;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;border-radius:0;background:none;min-height:64px;font-size:11px;color:var(--mut);padding:4px 2px}nav button.on{color:var(--acc);border-top:3px solid var(--acc)}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.tabs button{flex:0 0 auto}.tabs button.on{background:var(--acc);color:#111}
-.small{font-size:13px;color:var(--mut)}.line{display:flex;gap:8px}.line>*{flex:1}.msg{padding:10px;border-radius:8px;margin:8px 0}.msg.w{background:#4a3510}.msg.e{background:#4a1a14}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+:root{--bg:#f6f6f5;--card:#fff;--line:#e4e4e2;--ink:#111;--tx:#161616;--mut:#6b6b6b;--acc:#111;--warn:#b45309;--bad:#c62828;--ok:#18794e;--soft:#f0f0ee;--shadow:0 8px 28px rgba(0,0,0,.12)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+header b{letter-spacing:1.5px;color:var(--ink);font-weight:700}#app{height:100%}.shell{display:flex;flex-direction:column;height:100%;min-height:0}header{flex-shrink:0}main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;min-height:0;padding:12px 12px 24px;max-width:720px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+h2{font-size:18px;margin:8px 0;color:var(--ink);font-weight:650}h3{font-size:13px;color:var(--mut);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:8px}.row:last-child{border:0}
+.low{color:var(--warn);font-weight:700}.zero{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:600}
+button,select,input,textarea{font:inherit;min-height:48px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--tx);padding:0 14px;scroll-margin-bottom:88px}
+input,select,textarea{width:100%;margin:4px 0 10px}textarea{padding:10px 14px;min-height:80px}
+button{background:var(--soft);cursor:pointer}button:hover{border-color:#c8c8c4}
+button.p{background:var(--ink);color:#fff;font-weight:650;border-color:var(--ink)}
+button.d{background:#fff;color:var(--bad);border-color:var(--line);font-weight:650}
+button:disabled{opacity:.45;cursor:default}
+.btn-w{width:100%;margin-top:6px}
+nav{position:relative;flex-shrink:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:64px;font-size:11px;color:var(--mut);padding:4px 2px}
+nav button.on{color:var(--ink);border-top:2px solid var(--ink);font-weight:700}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.tabs button{flex:0 0 auto;background:#fff}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.small{font-size:13px;color:var(--mut)}.line{display:flex;gap:8px}.line>*{flex:1}
+.msg{padding:12px 14px;border-radius:8px;margin:8px 0;background:#fff;border:1px solid var(--line)}
+.msg.w{color:var(--warn);border-color:#efd8b5}.msg.e{color:var(--bad);border-color:#f0c2bd}.msg.ok{color:var(--ok);border-color:#cde5d6}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
-tr.over td{background:#3a1814}tr.near td{background:#3a2e10}.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
-.chip.a{background:#2a4018;color:var(--acc)}.chip.d{background:#1a3040;color:#7ec8e0}.chip.c{background:#402018;color:#e08070}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}details.vsec{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 10px}details.vsec>summary{padding:12px 0;cursor:pointer;font-weight:700;list-style:none}details.vsec>summary::-webkit-details-marker{display:none}
-table.weld{font-size:12px}table.weld th,table.weld td{padding:6px 3px;white-space:nowrap}table.weld tr.act td{background:#1e2a18}table.weld .tot{font-weight:700;background:#252d34}
-.pipe{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin-top:6px}.pipe .step{background:#252d34;border-radius:8px;padding:6px 8px;flex:1;min-width:80px;text-align:center}.pipe .step b{display:block;font-size:18px;line-height:1.1}.pipe .arr{color:var(--mut);align-self:center;font-size:16px}
-.prow{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.prow:last-child{margin-bottom:0}
+tr.over td,tr.over th{color:var(--bad)}tr.near td{color:var(--warn)}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--line);background:#fff;color:var(--tx)}
+.chip.a{color:var(--ok);border-color:#cde5d6}.chip.d{color:var(--mut)}.chip.c{color:var(--bad);border-color:#f0c2bd}
+.chip.n{color:var(--tx)}.chip.p{color:var(--warn);border-color:#efd8b5}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+details.vsec{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 10px;background:#fff}
+details.vsec>summary{padding:12px 0;cursor:pointer;font-weight:700;list-style:none}details.vsec>summary::-webkit-details-marker{display:none}
+table.weld{font-size:12px}table.weld th,table.weld td{padding:6px 3px;white-space:nowrap}table.weld .tot{font-weight:700;background:var(--soft)}
+.pipe{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pipe .step{background:var(--soft);border-radius:8px;padding:8px;flex:1;min-width:80px;text-align:center;border:1px solid var(--line)}
+.pipe .step b{display:block;font-size:18px;line-height:1.1}.pipe .arr{color:var(--mut);align-self:center;font-size:16px}
+.prow{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#fff}.prow:last-child{margin-bottom:0}
 .acts{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto}
 .acts button{flex:0 1 auto;min-height:44px;padding:0 10px;font-size:14px;white-space:nowrap}
 #lowNeed ul{margin:8px 0 4px;padding-left:18px}#lowNeed li{margin:6px 0}
 #adlg{margin:8px 0}
-.ocard{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
-.ocard.over{background:#3a1814;border-color:#6a3030}
-.ocard.near{background:#3a2e10}
+.ocard{border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0;background:#fff}
+.ocard.over{border-left:3px solid var(--bad)}.ocard.near{border-left:3px solid var(--warn)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px}
-.chips button{flex:0 0 auto;min-height:40px;font-size:13px;padding:0 12px}
-.chips button.on{background:var(--acc);color:#111}
+.chips button{flex:0 0 auto;min-height:40px;font-size:13px;padding:0 12px;background:#fff}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .hitem:last-child{border:0}
-.tip{background:#1a2830;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
-.chip.n{background:#1a3040;color:#9cd7e8}
-.chip.p{background:#3a2e10;color:#e0a030}
+.tip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0}
 #homePlus{position:relative}
+.hgrid{display:grid;grid-template-columns:1fr;gap:0}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:12px}
+table.data{margin:0}table.data th,table.data td{padding:12px 14px;white-space:nowrap}table.data td:nth-child(4),table.data td.acts{white-space:normal;min-width:160px}
+.acts button{min-height:36px}
+table.data tbody tr{cursor:pointer}table.data tbody tr:hover td{background:var(--soft)}
+table.data tr.is-open td{background:var(--soft)}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.desk-only{display:none}.page-title{font-weight:650}
+.drawer,.drawer-bg,.side-brand{display:none}
+@media(min-width:1024px){
+  body{padding-bottom:0}
+  #app{min-height:100vh}.shell:has(nav){display:grid;grid-template-columns:232px 1fr;grid-template-rows:56px 1fr;min-height:100vh;max-height:100vh}
+  nav{position:sticky;top:0;grid-column:1;grid-row:1 / -1;flex-direction:column;align-items:stretch;height:100vh;width:232px;border-top:0;border-right:1px solid var(--line);padding:18px 12px 16px;gap:4px;background:#fff}
+  nav::before{content:"SPRUT·CRM";display:block;letter-spacing:1.5px;font-weight:700;font-size:13px;color:var(--ink);padding:4px 12px 20px}
+  nav button{flex:0 0 auto;text-align:left;font-size:14px;min-height:42px;border-radius:8px;padding:0 12px;color:var(--tx)}
+  nav button.on{border-top:0;background:var(--ink);color:#fff;font-weight:650}
+  header{grid-column:2;grid-row:1;position:sticky}
+  header b.brand-mob{display:none}
+  .shell main{grid-column:2;grid-row:2;max-width:none;margin:0;padding:24px 32px;overflow:auto}
+  .hgrid{grid-template-columns:1fr 1fr;gap:12px}
+  .hgrid>.card:first-child{grid-column:1 / -1}
+  .shell .btn-w{width:auto;max-width:280px}
+  .drawer{display:block;position:fixed;top:0;right:0;width:min(440px,42vw);height:100vh;background:#fff;border-left:1px solid var(--line);z-index:30;overflow:auto;padding:20px 20px 32px;box-shadow:var(--shadow)}
+  .drawer-bg{display:block;position:fixed;inset:0;background:rgba(17,17,17,.18);z-index:29;pointer-events:none}
+  .drawer .card{border:0;padding:0;margin:0;box-shadow:none}
+  .desk-only{display:initial}
+  #app:has(.drawer) .shell main{padding-right:16px}
+}
+@media(max-width:1023px){
+  .desk-only{display:none!important}
+}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -410,7 +454,7 @@ const INV_STOCK_20261109={
 };
 
 let D=null,U=null,ME=null,STATUS='loading',BOOT=false,view='home',invTab='shared',bomTab='shared',lines=[],flash='',PENDING=false,FT=0;
-let oFilter='',oSort='deadline',oDir=1,hFilter='',hSort='ts',hDir=-1,cliEdit=null,deadMode='days',deadDays=7,orderOpen=null,logOpen=null,buyAlert='',oChip='open',showForm=false;
+let oFilter='',oSort='deadline',oDir=1,hFilter='',hSort='ts',hDir=-1,cliEdit=null,setTab='clients',deadMode='days',deadDays=7,orderOpen=null,logOpen=null,buyAlert='',oChip='open',showForm=false;
 let weldFilter='act',weldGhz='all',weldDlg=null,partEdit=null,blanksOpen=false,expDlg=null,weldScroll=false,shipDlg=null,adjKey=null;
 const me=()=>(D&&ME&&D.users.find(u=>u.uid===ME.uid))||ME||{};
 const saveCfg=()=>FB.saveConfig().catch(e=>{bad('Ошибка сохранения: '+FB.err(e));render()});
@@ -419,18 +463,43 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(PENDING){PENDING=fal
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ts=>new Date(ts).toLocaleString('ru-RU',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'});
 const fmtD=d=>d?new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{timeZone:'Europe/Warsaw'}):'—';
-const ok=m=>(FT=Date.now(),flash=`<div class="msg" style="background:#24401a">✔ ${m}</div>`),bad=m=>(FT=Date.now(),flash=`<div class="msg e">${m}</div>`);
+const ok=m=>(FT=Date.now(),flash=`<div class="msg ok">✔ ${m}</div>`),bad=m=>(FT=Date.now(),flash=`<div class="msg e">${m}</div>`);
 function cls(k){const v=D.stock[k]||0;return v<=0?'zero':v<=(D.thr[k]||0)?'low':'ok'}
+
+function isDesk(){return window.matchMedia('(min-width:1024px)').matches}
+let DESK=isDesk();
+window.addEventListener('resize',()=>{const d=isDesk();if(d!==DESK){DESK=d;if(typeof U!=='undefined'&&U&&typeof D!=='undefined'&&D)render()}});
+const NAV_ITEMS=[['home','Сегодня'],['orders','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
+function pageTitle(){return ({home:'Сегодня',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',set:'Ещё'})[view]||'SPRUT·CRM'}
+function closePanel(){if(showForm)showForm=false;if(orderOpen&&isDesk())orderOpen=null;if(shipDlg)shipDlg=null;render()}
+function drawerHtml(inner){if(!inner)return'';return`<div class="drawer-bg" onclick="closePanel()"></div><aside class="drawer" id="drawer"><div class="line" style="margin-bottom:12px"><span class="page-title">Панель</span><button style="flex:0 0 44px;min-height:40px" onclick="closePanel()">✕</button></div>${inner}</aside>`}
+function panelHtml(){if(!isDesk())return'';
+ if(view==='orders'&&showForm)return drawerHtml(orderView());
+ if((view==='orders'||view==='hist')&&(orderOpen||(shipDlg&&shipDlg.oid))){
+  const oid=orderOpen||(shipDlg&&shipDlg.oid);
+  const o=(D.orders||[]).find(x=>x._id===oid);if(!o)return'';
+  const tot=orderTotals(o);const acts=[];
+  if(isOpenOrder(o)){const stage=orderStage(o);
+   if(stage==='new')acts.push(`<button onclick="doStartWork('${o._id}')">В работу</button>`);
+   if(tot.remaining)acts.push(`<button class="p" onclick="openShip('${o._id}')">Отгрузить</button>`);
+   if(tot.remaining)acts.push(`<button onclick="doComplete('${o._id}')">Отгрузить остаток</button>`);
+   acts.push(`<button class="d" onclick="doCancel('${o._id}')">Отменить заказ</button>`)}
+  return drawerHtml(`<div class="card"><h2>${esc(o.clientName||'—')} · #${o.id}${stageChip(o)}</h2>
+   <p class="small">Срок: ${fmtD(o.deadline)} · ${esc(linesSummary(o))}</p>
+   ${acts.length?`<div class="acts" style="margin:8px 0">${acts.join('')}</div>`:''}
+   ${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}</div>`)}
+ return''}
+
 function render(){const a=$('#app');if(STATUS==='loading'){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}
 if(STATUS==='noconfig'){a.innerHTML='<main><div class="card msg e" style="margin-top:20vh">Не настроен firebase-config.js</div></main>';return}
 if(!U||!D){a.innerHTML=authView();flash='';return}
 if(!lines.length){const v=listVariants(D)[0];lines=[{variant:v?v.id:'3-4|14|1',qty:1}]}
-a.innerHTML=`<header><b>SPRUT·CRM</b><span class="small">${esc(me().name)}${me().admin?' (админ)':''} <button onclick="logout()" style="min-height:36px">Выйти</button></span></header><main>${migBanner()}${buyAlert}${Date.now()-FT<5000?flash:''}${({home:homeView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
-<nav>${[['home','🏠 Сегодня'],['orders','📋 Заказы'],['inv','📦 Склад'],['weld','🔩 Сварка'],['set','⚙️ Ещё']].map(([v,t])=>`<button class="${view===v||(v==='orders'&&(view==='order'||view==='hist'))?'on':''}" onclick="go('${v}')">${t}</button>`).join('')}</nav>`;
+a.innerHTML=`${panelHtml()}<div class="shell"><header><b class="brand-mob">SPRUT·CRM</b><span class="page-title desk-only">${pageTitle()}</span><span class="small">${esc(me().name)}${me().admin?' (админ)':''} <button onclick="logout()" style="min-height:36px">Выйти</button></span></header><main>${migBanner()}${buyAlert}${Date.now()-FT<5000?flash:''}${({home:homeView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
+<nav>${NAV_ITEMS.map(([v,lab])=>`<button class="${view===v||(v==='orders'&&(view==='order'||view==='hist'))?'on':''}" onclick="go('${v}')">${lab}</button>`).join('')}</nav></div>`;
  if(weldScroll){weldScroll=false;const el=$('#wdlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}
  if(adjKey){const el=$('#adlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}}
 const AI='autocapitalize="none" autocorrect="off" spellcheck="false"';
-function authView(){const first=!BOOT;return`<main><form class="card" style="margin-top:12vh" onsubmit="${first?'bootstrap':'login'}();return false"><h2 style="color:var(--acc)">SPRUT·CRM</h2>${flash}
+function authView(){const first=!BOOT;return`<main><form class="card" style="margin-top:12vh" onsubmit="${first?'bootstrap':'login'}();return false"><h2>SPRUT·CRM</h2>${flash}
 <p class="small">${first?'Первый запуск: создайте учётную запись администратора.':'Вход только для доверенных лиц. Учётные записи выдаёт администратор.'}</p>
 <input id="un" name="username" autocomplete="username" ${AI} placeholder="Логин" required><input id="pw" name="password" type="password" autocomplete="${first?'new-password':'current-password'}" placeholder="Пароль" required>
 <button type="submit" class="p btn-w">${first?'Создать администратора':'Войти'}</button></form></main>`}
@@ -441,13 +510,13 @@ function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-11-30')retu
 function migBanner(){let html='';
  if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 9</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
- if(D._migNotes&&D._migNotes.length)html+=`<div class="msg" style="background:#24401a"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
+ if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
- else if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg" style="background:#24401a">Импорт таблиц 29.11.2026 уже выполнен. <button id="xlsx-import-again" onclick="doXlsxImport(true)" style="margin-left:8px;min-height:36px">Повторить</button></div>`;
+ else if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg ok">Импорт таблиц 29.11.2026 уже выполнен. <button id="xlsx-import-again" onclick="doXlsxImport(true)" style="margin-left:8px;min-height:36px">Повторить</button></div>`;
  if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg w" id="xlsxImport30Banner"><b>Обновление таблиц 30.11.2026</b><br>Добавит новый заказ Одесса на 20 антенн (30.11) и отгрузки 30.11: Рій 15 (закрыт), Дімедрол 6 (закрыт), Одесса 16 по заказу 25.11 (закрыт) и 2 по новому заказу (остаток 18). Списание со склада — только по этим новым отгрузкам резервных заказов (39 антенн). Ноябрьская история и заказы, созданные в приложении, не удаляются. Дмитрию добавится пометка «Не фарб». 1 шт. Торо 3.5-4.5 не импортируется (типа нет в CRM, в файле расходятся подписи 18-2 и 16-1).<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить обновление 30.11</button></div></div>`;
- else if(me().admin&&xlsxImportRank()>=2)html+=`<div class="msg" style="background:#24401a">Обновление таблиц 30.11.2026 уже выполнено. <button id="xlsx-import-30-again" onclick="doXlsxImport30(true)" style="margin-left:8px;min-height:36px">Повторить 30.11</button></div>`;
+ else if(me().admin&&xlsxImportRank()>=2)html+=`<div class="msg ok">Обновление таблиц 30.11.2026 уже выполнено. <button id="xlsx-import-30-again" onclick="doXlsxImport30(true)" style="margin-left:8px;min-height:36px">Повторить 30.11</button></div>`;
  if(me().admin&&xlsxImportRank()<1&&D.inventoryApplied!=='2026-11-09')html+=`<div class="msg w"><b>Применить инвентарь 09.11.2026</b><br>Более новая таблица (29.11) заменит эти остатки стаканов и рупоров, если её импортировать. Имеет смысл только если импорт 29.11 делать не будете. Общие детали не трогает.<div class="line" style="margin-top:8px"><button class="p" onclick="doInvApply(false)">Применить инвентарь 09.11</button></div></div>`;
- else if(me().admin&&D.inventoryApplied==='2026-11-09'&&xlsxImportRank()<1)html+=`<div class="msg" style="background:#24401a">Инвентарь 09.11.2026 уже применён. Есть более новая таблица — см. импорт 29.11 выше. <button onclick="doInvApply(true)" style="margin-left:8px;min-height:36px">Повторить 09.11</button></div>`;
+ else if(me().admin&&D.inventoryApplied==='2026-11-09'&&xlsxImportRank()<1)html+=`<div class="msg ok">Инвентарь 09.11.2026 уже применён. Есть более новая таблица — см. импорт 29.11 выше. <button onclick="doInvApply(true)" style="margin-left:8px;min-height:36px">Повторить 09.11</button></div>`;
  if(me().admin&&!localStorage.getItem('sprut_migrated')){let o;try{o=JSON.parse(localStorage.getItem('sprut_crm_v1'))}catch(e){}
   if(o&&o.stock)html+=`<div class="msg w">Локальные данные прошлой версии (${(o.orders||[]).length} заказов). <div class="line" style="margin-top:8px"><button class="p" onclick="doMig()">Импортировать в облако</button><button onclick="localStorage.setItem('sprut_migrated','skip');render()">Не нужно</button></div></div>`}
  return html}
@@ -466,24 +535,29 @@ async function doInvApply(force){if(force&&!confirm('Перезаписать о
 async function doSchemaMig(){try{const notes=await FB.migrateSchema();ok('Схема обновлена');D._migNotes=notes}catch(e){bad(FB.err(e))}render()}
 async function doMig(){if(!confirm('Заменить облачный склад, состав и историю данными этого устройства? (Пользователей нужно будет добавить заново.)'))return;try{await FB.importLocal(migrate(JSON.parse(localStorage.getItem('sprut_crm_v1'))));localStorage.setItem('sprut_migrated','1');ok('Импортировано')}catch(e){bad(FB.err(e))}render()}
 function go(v){if(v==='order'){view='orders';showForm=true}else if(v==='hist'){view='orders';oChip='done';showForm=false}else{view=v;if(v==='orders')showForm=false}render();scrollTo(0,0)}
-function rowP(k,label,extra){const bits=stockBits(D,k);return`<div class="row" id="${rowId(k)}"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}<br><span class="small">${esc(bits)}</span></span><span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span><button onclick="adjDlg('${k}')">Изменить</button></div>${adjFormHtml(k)}`}
+function rowP(k,label,extra,acts){const bits=stockBits(D,k);
+ const qty=`<span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span>`;
+ const act=acts||`<button onclick="adjDlg('${k}')">Изменить</button>`;
+ if(isDesk())return`<tr id="${rowId(k)}"><td>${esc(label)}${extra?'<div class="small">'+extra+'</div>':''}<div class="small">${esc(bits)}</div></td><td class="num">${qty}</td><td class="acts">${act}</td></tr>`+(adjFormHtml(k)?`<tr><td colspan="3">${adjFormHtml(k)}</td></tr>`:'');
+ return`<div class="row" id="${rowId(k)}"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}<br><span class="small">${esc(bits)}</span></span>${qty}${act}</div>${adjFormHtml(k)}`}
+function stockTable(inner){if(!inner)return'';if(!isDesk())return inner;return`<div class="tablewrap"><table class="data"><thead><tr><th>Позиция</th><th>Остаток</th><th></th></tr></thead><tbody>${inner}</tbody></table></div>`}
 function invView(){const t=D.types.find(x=>x.id===invTab);if(!t&&invTab!=='shared')invTab='shared';
  let body='';
  if(invTab==='shared'){const items=blankItems(D);const sumS=items.reduce((s,x)=>s+x.stock,0),sumE=items.reduce((s,x)=>s+x.expected,0);
   const blanks=`<details class="vsec" ${blanksOpen?'open':''} ontoggle="blanksOpen=this.open"><summary>Части рупора · на складе ${sumS} · ожидается ${sumE}</summary>
 <p class="small">Сначала позиции с наличием, затем по порядку 3-4 14, 3-4 16… Две части = один готовый рупор после сварки. «Ждём поставку» — от фрезеровщика, «Получили» зачисляет на склад.</p>
-${items.map(it=>`<div class="row" id="${rowId(it.key)}"><span><b>${esc(it.label)}</b><br><span class="small">${esc(stockBits(D,it.key))}</span></span>
-<span class="acts"><button onclick="blanksOpen=true;adjDlg('${it.key}')">Изменить</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'add')">Ждём поставку</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'recv')" ${it.expected? '':'disabled style="opacity:.45"'}>Получили</button></span></div>${adjFormHtml(it.key)}`).join('')}
+${stockTable(items.map(it=>{const acts=`<span class="acts"><button onclick="blanksOpen=true;adjDlg('${it.key}')">Изменить</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'add')">Ждём поставку</button><button onclick="expectDlg('${it.typeId}',${it.dbi},'recv')" ${it.expected? '':'disabled style="opacity:.45"'}>Получили</button></span>`;
+  return rowP(it.key,it.label,'',acts)}).join(''))}
 </details>${expDlgHtml()}`;
-  body=`<div class="card"><h2>Общие комплектующие</h2>${D.shared.map(p=>rowP(p.id,p.name,'мин. '+(D.thr[p.id]||0)+' '+p.unit+' · '+sharedQtyHint(p))).join('')||'<p class="small">Нет деталей</p>'}${blanks}</div>`}
+  body=`<div class="card"><h2>Общие комплектующие</h2>${stockTable(D.shared.map(p=>rowP(p.id,p.name,'мин. '+(D.thr[p.id]||0)+' '+p.unit+' · '+sharedQtyHint(p))).join(''))||'<p class="small">Нет деталей</p>'}${blanks}</div>`}
  else if(t){const ghzParts=(t.parts||[]).map(p=>rowP(t.id+'|'+p.id,p.name,'мин. '+(D.thr[t.id+'|'+p.id]||0)+' · на 1 ант.: '+p.qty)).join('');
   const cups=(t.conns||[]).map(c=>{const ck=t.id+'|'+c+'|cup';return rowP(ck,'Стакан · '+c+' разъём.','общий на весь '+esc(t.name)+' · мин. '+(D.thr[ck]||0))}).join('');
   const horns=(t.dbis||[]).map(dbi=>{const hk=t.id+'|'+dbi+'|horn';
    const pipe=hornPipe(D,t.id,dbi);const warn=cls(hk)!=='ok'&&keyInUse(D,hk);
-   return`<details class="vsec" open><summary>${dbi} дБи ${warn?'⚠️':''}</summary>${rowP(hk,'Готовый рупор','×'+(D.vbom?.horn?.qty??1)+' на антенну · мин. '+(D.thr[hk]||0))}
+   return`<details class="vsec" open><summary>${dbi} дБи ${warn?'⚠️':''}</summary>${stockTable(rowP(hk,'Готовый рупор','×'+(D.vbom?.horn?.qty??1)+' на антенну · мин. '+(D.thr[hk]||0)))}
 <p class="small">На сварке: ${pipe.welding}. Части рупора — в разделе «Общие».</p>
 <button class="btn-w" onclick="goParts('${t.id}',${dbi})">Перейти к частям</button></details>`}).join('');
-  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы (на весь диапазон)</h3>${cups}<h3>Готовые рупоры по дБи</h3>${horns}<p class="small"><button onclick="goParts('${t.id}',${(t.dbis||[14])[0]})">Перейти к частям</button></p>${ghzParts?`<h3>Прочее</h3>${ghzParts}`:''}</div>`}
+  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы (на весь диапазон)</h3>${stockTable(cups)}<h3>Готовые рупоры по дБи</h3>${horns}<p class="small"><button onclick="goParts('${t.id}',${(t.dbis||[14])[0]})">Перейти к частям</button></p>${ghzParts?`<h3>Прочее</h3>${stockTable(ghzParts)}`:''}</div>`}
  const buys=buyAlertVisible()?liveShortfalls(D):[];
  return`${lowBanner()}${buys.length?`<div class="msg e" id="buyNeed"><b>Докупить по заказам в работе</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Не хватает</th></tr>${buys.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button class="p btn-w" style="margin-top:8px" onclick="dismissBuy()">Уже решено</button></div>`:''}<div class="tabs"><button class="${invTab==='shared'?'on':''}" onclick="invTab='shared';render()">Общие</button>${D.types.map(t=>`<button class="${invTab===t.id?'on':''}" onclick="invTab='${t.id}';render()">${esc(t.name)}${warnType(t)?' ⚠️':''}</button>`).join('')}</div>${body}`}
 function warnType(t){return allKeys({types:[t],shared:[],vbom:D.vbom}).some(k=>cls(k)!=='ok'&&keyInUse(D,k))}
@@ -608,7 +682,23 @@ ${shortTxt}
 ${acts.length?`<div class="acts" style="margin-top:8px" onclick="event.stopPropagation()">${acts.join('')}</div>`:''}
 ${open?`<div style="margin-top:8px">${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}<p class="small">▲ Нажмите карточку, чтобы свернуть</p></div>`:''}
 </div>`}
-function ordersView(){if(showForm)return`<div class="card"><button class="btn-w" onclick="showForm=false;render()">← К заказам</button></div>`+orderView();
+function ordersTable(list,empty){if(!list.length)return empty;
+ return`<div class="tablewrap"><table class="data"><thead><tr><th>Клиент</th><th>№</th><th>Статус</th><th>Позиции</th><th>Срок</th><th>Отгрузка</th><th></th></tr></thead><tbody>
+${list.map(o=>{const tot=orderTotals(o);const d=daysLeft(o.deadline);const rowCls=(d!=null&&d<0?'over':d!=null&&d<=2?'near':'')+(orderOpen===o._id?' is-open':'');
+  const live=isReserveOrder(o)?(()=>{const lim=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);return requirements(D,lim).filter(x=>x.short>0)})():((o.shortfalls||[]).filter(p=>p.short>0));
+  const short=live.length?'<div class="small zero">Не хватает</div>':'';
+  const stage=orderStage(o);const acts=[];
+  if(isOpenOrder(o)){if(stage==='new')acts.push(`<button onclick="event.stopPropagation();doStartWork('${o._id}')">В работу</button>`);
+   if(tot.remaining)acts.push(`<button class="p" onclick="event.stopPropagation();orderOpen='${o._id}';openShip('${o._id}')">Отгрузить</button>`);
+   if(tot.remaining)acts.push(`<button onclick="event.stopPropagation();doComplete('${o._id}')">Отгрузить остаток</button>`);
+   acts.push(`<button class="d" onclick="event.stopPropagation();doCancel('${o._id}')">Отменить заказ</button>`)}
+  return`<tr class="ocard ${rowCls}" id="ord_${o._id}" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';if(shipDlg&&shipDlg.oid!=='${o._id}')shipDlg=null;render()">
+   <td><b>${esc(o.clientName||'—')}</b></td><td>#${o.id}</td><td>${stageChip(o)}</td>
+   <td class="small">${esc(linesSummary(o))}</td><td>${dlCell(o)}</td>
+   <td>Отгружено ${tot.shipped} из ${tot.total}${short}</td>
+   <td class="acts" onclick="event.stopPropagation()">${acts.join('')}</td></tr>`}).join('')}
+</tbody></table></div>`}
+function ordersView(){if(showForm&&!isDesk())return`<div class="card"><button class="btn-w" onclick="showForm=false;render()">← К заказам</button></div>`+orderView();
  const all=D.orders||[];
  const filtered=oChip==='open'?all.filter(isOpenOrder):all.filter(o=>orderStage(o)===oChip);
  const list=sortOrders(filtered,oSort,oDir,oFilter);
@@ -616,12 +706,13 @@ function ordersView(){if(showForm)return`<div class="card"><button class="btn-w"
  const empty=oChip==='open'||oChip==='new'||oChip==='active'||oChip==='partial'
   ?'<div class="card"><p>Нет таких заказов.</p><p class="small">Нажмите «+ Новый заказ», чтобы оформить первый.</p></div>'
   :'<div class="card"><p>Пока пусто.</p><p class="small">Выполненные и отменённые заказы появятся здесь.</p></div>';
- return`<div class="card"><h2>Заказы</h2>
+ const toolbar=`<div class="card"><h2>Заказы</h2>
 <button id="new-order" class="p btn-w" onclick="showForm=true;render()">+ Новый заказ</button>
-<div class="chips">${chips.map(([id,t])=>`<button class="${oChip===id?'on':''}" onclick="oChip='${id}';orderOpen=null;render()">${t}</button>`).join('')}</div>
+<div class="chips">${chips.map(([id,lab])=>`<button class="${oChip===id?'on':''}" onclick="oChip='${id}';orderOpen=null;render()">${lab}</button>`).join('')}</div>
 <div class="line"><input id="ofilt" placeholder="Поиск по клиенту…" value="${esc(oFilter)}" oninput="oFilter=this.value;render()"><select style="max-width:140px" onchange="oSort=this.value;render()"><option value="deadline" ${oSort==='deadline'?'selected':''}>Срок</option><option value="ts" ${oSort==='ts'?'selected':''}>Создан</option><option value="client" ${oSort==='client'?'selected':''}>Клиент</option></select>
-<button style="flex:0 0 48px" onclick="oDir*=-1;render()">${oDir>0?'↑':'↓'}</button></div></div>
-${list.map(o=>orderCard(o,isOpenOrder(o)?'active':'hist')).join('')||empty}`}
+<button style="flex:0 0 48px" onclick="oDir*=-1;render()">${oDir>0?'↑':'↓'}</button></div></div>`;
+ if(isDesk())return toolbar+(list.length?ordersTable(list,empty):empty);
+ return toolbar+(list.map(o=>orderCard(o,isOpenOrder(o)?'active':'hist')).join('')||empty)}
 async function doComplete(oid){const o=(D.orders||[]).find(x=>x._id===oid);const rem=o?orderTotals(o).remaining:0;
  if(!confirm(rem>0?'Отгрузить весь остаток ('+rem+') и закрыть заказ? Со склада спишется то, что ещё не списано.':'Отметить заказ выполненным?'))return;
  try{const r=await FB.completeOrder(oid);ok(r&&r.closed!==false&&rem>0?'Остаток отгружен, заказ выполнен':'Заказ выполнен')}catch(e){bad(FB.err(e))}render()}
@@ -640,12 +731,13 @@ function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'
  return items.map(it=>{if(it.type==='row'){const l=it.line;return`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.name||partName(D,l.key))}<br><span class="small">${esc(l.kind)}</span></td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td></tr>`}
   const open=logOpen===it.key;const netCls=it.net<0?'low':it.net>0?'ok':'';
   const head=`<tr style="cursor:pointer" onclick="logOpen=logOpen==='${it.key}'?null:'${it.key}';render()"><td class="small">${fmt(it.ts)}<br>${esc(it.user)}</td><td><b>${esc(it.label)}</b> · ${it.lines.length} поз.<br><span class="small">${open?'▲ свернуть':'▼ детали списания'}</span></td><td class="${netCls}">${it.net>0?'+':''}${it.net}</td></tr>`;
-  const detail=open?`<tr><td colspan="3" style="background:#161b20"><table><tr><th>Деталь</th><th>Изменение</th><th class="small">Метка</th></tr>${it.lines.map(l=>`<tr><td>${esc(l.name||partName(D,l.key))}</td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td><td class="small">${esc(l.kind)}</td></tr>`).join('')}</table></td></tr>`:'';
+  const detail=open?`<tr><td colspan="3" ><table><tr><th>Деталь</th><th>Изменение</th><th class="small">Метка</th></tr>${it.lines.map(l=>`<tr><td>${esc(l.name||partName(D,l.key))}</td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td><td class="small">${esc(l.kind)}</td></tr>`).join('')}</table></td></tr>`:'';
   return head+detail}).join('')}
 function histView(){oChip='done';view='orders';showForm=false;return ordersView()}
 function logCard(){return`<div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход, отгрузки и корректировки — отдельно.</p>
 ${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений — они появятся после прихода, отгрузки или правки остатка.</p>'}</div>`}
-function setView(){return clientsCard()+exportCard()+logCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup()}
+function setView(){const body=clientsCard()+exportCard()+logCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+ return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
 function dismissTip(id){const x=dismissedTips();if(id==='*'){localStorage.setItem(tipKey(),JSON.stringify(TIPS.map(t=>t.id)));render();return}if(!x.includes(id))x.push(id);localStorage.setItem(tipKey(),JSON.stringify(x));render()}
@@ -677,14 +769,14 @@ function homeView(){const tips=tipsHtml();
  const sendH=send.slice(0,6).map(p=>`<div class="hitem"><span><b>${esc(p.label)}</b><br><span class="small">частей на складе ${p.blanks} (хватит на ${Math.floor(p.blanks/2)} рупоров)</span></span><button class="p" onclick="view='weld';openWeldDlg('send','${p.code||weldCode(p.typeId,p.dbi)}')">Отправить</button></div>`).join('')+(send.length>6?`<p class="small">и ещё ${send.length-6}</p>`:'');
  const recvH=recv.slice(0,6).map(p=>`<div class="hitem"><span><b>${esc(p.label)}</b><br><span class="small">на сварке ${p.welding}</span></span><button class="p" onclick="view='weld';openWeldDlg('recv','${p.code||weldCode(p.typeId,p.dbi)}')">Принять</button></div>`).join('')+(recv.length>6?`<p class="small">и ещё ${recv.length-6}</p>`:'');
  const expH=expo.slice(0,6).map(it=>`<div class="hitem"><span><b>${esc(it.label)}</b><br><span class="small">ожидается ${it.expected}</span></span><button class="p" onclick="expectDlg('${it.typeId}',${it.dbi},'recv')">Получили</button></div>`).join('')+(expo.length>6?`<p class="small">и ещё ${expo.length-6}</p>`:'');
- return`${tips}<div class="card"><h2>Сегодня</h2><p class="small">Что требует внимания. Полный учёт — в «Заказы», «Склад» и «Сварка».</p>
+ return`${tips}<div class="hgrid"><div class="card"><h2>Сегодня</h2><p class="small">Что требует внимания. Полный учёт — в «Заказы», «Склад» и «Сварка».</p>
 <button class="p btn-w" id="home-new" onclick="go('order')">+ Новый заказ</button></div>
 ${sec('h-over','Просроченные заказы',overH,'Нет просроченных заказов.')}
 ${sec('h-near','Срок близко (1–2 дня)',nearH,'Нет заказов с близким сроком.')}
 ${sec('h-buy','Докупить',buyH,'Сейчас докупать нечего.')}
 ${sec('h-send','Можно отправить на сварку',sendH,'Нет партий, из которых хватает частей на рупор.')}
 ${sec('h-recv','Пора принять со сварки',recvH,'На сварке сейчас ничего нет.')}
-${sec('h-exp','Ожидаемые поставки',expH,'Нет ожидаемых поставок.')}`}
+${sec('h-exp','Ожидаемые поставки',expH,'Нет ожидаемых поставок.')}</div>`}
 function clientsCard(){const list=[...(D.clients||[])].sort((a,b)=>coll.compare(a.name,b.name));
  const ed=cliEdit;return`<div class="card"><h2>Клиенты</h2>
 ${list.map((c,i)=>`<div class="row"><span><b>${esc(c.name)}</b>${c.contact?' · '+esc(c.contact):''}${c.phone?'<br><span class="small">'+esc(c.phone)+'</span>':''}${c.notes?'<br><span class="small">'+esc(c.notes)+'</span>':''}</span>
