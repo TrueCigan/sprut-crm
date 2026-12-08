@@ -134,7 +134,7 @@ W.FB={err,email,
  async applyXlsxImport(force){if(!me().admin)throw Error('Только администратор');
   const pack=typeof XLSX_IMPORT_20261129!=='undefined'?XLSX_IMPORT_20261129:null;
   if(!pack||!pack.stock)throw Error('Нет данных импорта');
-  if(D.xlsxImportApplied==='2026-11-30')throw Error('Импорт 29.11 нельзя повторить: уже применено обновление 30.11.2026');
+  if(D.xlsxImportApplied==='2026-11-30'||D.xlsxImportApplied==='2026-12-08')throw Error('Импорт 29.11 нельзя повторить: уже применены более новые обновления таблиц');
   if(!force&&D.xlsxImportApplied===pack.id)return{already:true};
   const ts=new Date().toISOString();
   const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -187,9 +187,10 @@ W.FB={err,email,
  async applyXlsxImport30(force){if(!me().admin)throw Error('Только администратор');
   const pack=typeof XLSX_IMPORT_20261130!=='undefined'?XLSX_IMPORT_20261130:null;
   if(!pack||!pack.id)throw Error('Нет данных обновления 30.11');
-  const rank=D.xlsxImportApplied==='2026-11-30'?2:D.xlsxImportApplied==='2026-11-29'?1:0;
+  const rank=(D.xlsxImportApplied==='2026-11-30'||D.xlsxImportApplied==='2026-12-08')?2:D.xlsxImportApplied==='2026-11-29'?1:0;
   if(rank<1)throw Error('Сначала выполните импорт таблиц 29.11.2026');
   if(!force&&rank>=2)return{already:true};
+  const keepId=D.xlsxImportApplied==='2026-12-08'?'2026-12-08':pack.id;
   const ts=new Date().toISOString();
   const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
   const stSnap=await F.getDoc(R.stock);const st=stSnap.data()||{stock:{},next:1,expected:{}};
@@ -254,6 +255,94 @@ W.FB={err,email,
   const ops=[];
   ops.push(()=>{const b=F.writeBatch(db);
     b.set(R.stock,{stock:d.stock,expected:st.expected||{},next,buyDismissedThrough:st.buyDismissedThrough||0,buyDismissedSig:st.buyDismissedSig||'',buyDismissedAt:st.buyDismissedAt||null,buyDismissedBy:st.buyDismissedBy||null},{merge:true});
+    b.set(R.cfg,{xlsxImportApplied:keepId,xlsxImportAppliedAt:ts},{merge:true});
+    cliWrites.forEach(x=>b.set(F.doc(db,'clients',x.id),x.data,{merge:true}));
+    orderWrites.forEach(x=>b.set(x.ref,x.data));
+    return b.commit()});
+  for(let i=0;i<logs.length;i+=400){const chunk=logs.slice(i,i+400);
+    ops.push(()=>{const b=F.writeBatch(db);chunk.forEach(l=>b.set(F.doc(F.collection(db,'log')),l));return b.commit()})}
+  for(const op of ops)await op();
+  D.xlsxImportApplied=keepId;D.xlsxImportAppliedAt=ts;D.stock=d.stock;
+  notes.unshift('Обновление 30.11.2026: новых заказов '+ordersCreated+', обновлено заказов '+ordersUpdated+', новых отгрузок '+shipmentsAdded+(skippedShips?', пропущено отгрузок '+skippedShips:'')+', записей списания '+logs.length+'. Повтор не дублирует отгрузки и не списывает склад дважды. Ноябрьская история и заказы из приложения не удалялись.');
+  return{ordersCreated,ordersUpdated,shipmentsAdded,skippedShips,stockLogs:logs.length,notes:notes.concat(Object.values(pack.skipped||{}))}},
+
+ async applyXlsxImport1208(force,dry){if(!me().admin)throw Error('Только администратор');
+  const pack=typeof XLSX_IMPORT_20261208!=='undefined'?XLSX_IMPORT_20261208:null;
+  if(!pack||!pack.id)throw Error('Нет данных обновления 08.12');
+  const rank=D.xlsxImportApplied==='2026-12-08'?3:D.xlsxImportApplied==='2026-11-30'?2:D.xlsxImportApplied==='2026-11-29'?1:0;
+  if(rank<2)throw Error('Сначала выполните обновление 30.11.2026');
+  if(!dry&&!force&&rank>=3)return{already:true};
+  const ts=new Date().toISOString();
+  const norm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const stSnap=await F.getDoc(R.stock);const st=stSnap.data()||{stock:{},next:1,expected:{}};
+  const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,stock:{...st.stock},log:[]};
+  const notes=[];
+  const cliSnap=await F.getDocs(F.collection(db,'clients'));
+  const cliByKey={},cliByName={};
+  cliSnap.docs.forEach(doc=>{const x=doc.data()||{};if(x.importKey)cliByKey[x.importKey]=doc;cliByName[norm(x.name)]=doc;if(x.importFull)cliByName[norm(x.importFull)]=doc});
+  const cliWrites=[];const newCli={};
+  (pack.clients||[]).forEach(c=>{
+    const ex=cliByKey[c.importKey]||cliByName[norm(c.name)]||cliByName[norm(c.full)];
+    if(ex){newCli[c.full]=ex.id;newCli[c.name]=ex.id;return}
+    const id='imp-cli-20261208-'+(cliWrites.length+1);
+    cliWrites.push({id,data:{name:c.name,phone:c.phone||'',notes:'',contact:'',importKey:c.importKey,importFull:c.full,importId:pack.id,created:ts,updated:ts}});
+    newCli[c.full]=id;newCli[c.name]=id});
+  const ordSnap=await F.getDocs(F.collection(db,'orders'));
+  const byKey={};const usedIds=new Set();const appOrders=[];
+  ordSnap.docs.forEach(doc=>{const x=doc.data()||{};if(x.importKey)byKey[x.importKey]={ref:doc.ref,id:doc.id,data:x};else appOrders.push(x);if(x.id)usedIds.add(+x.id)});
+  const orderWrites=[];
+  let shipmentsAdded=0,shipUnits=0,ordersCreated=0,ordersUpdated=0,skippedOrders=0,skippedShips=0;
+  const isAppShip=s=>s.user!=='импорт'&&!s.importId;
+  const applyShips=(o,spec)=>{
+    if(o.status==='cancelled'){notes.push('Заказ #'+o.id+' отменён в приложении — отгрузки 08.12 не записывались');skippedShips+=(spec.shipments||[]).length;return null}
+    o.shipments=o.shipments||[];
+    const have=new Set(o.shipments.map(s=>s.id));
+    const pending=(spec.shipments||[]).filter(sh=>!have.has(sh.id));
+    if(!pending.length)return null;
+    if(o.shipments.some(isAppShip)){skippedShips+=pending.length;notes.push('Заказ #'+o.id+' ('+(o.clientName||'')+'): в приложении уже есть отгрузки, введённые вручную — отгрузки из таблицы 08.12 ('+pending.length+') не записывались. Проверьте вручную.');return null}
+    let added=0;
+    pending.forEach(sh=>{
+      const overflow=(sh.lines||[]).some(l=>{
+        const i=l.i!=null?+l.i:(o.lines||[]).findIndex(x=>lineKey(x)===lineKey(l));
+        if(i<0||!(o.lines||[])[i])return true;
+        return(+l.qty||0)>lineRemaining(o,i)});
+      if(overflow){skippedShips++;notes.push('Отгрузка '+sh.date+' по заказу #'+o.id+' не записана: остатка в заказе не хватает');return}
+      const lines=(sh.lines||[]).map(l=>{
+        const i=l.i!=null?+l.i:(o.lines||[]).findIndex(x=>lineKey(x)===lineKey(l));
+        const line=(o.lines||[])[i];
+        return{i,variant:line?lineKey(line):l.variant,label:(line&&line.label)||l.label||l.variant,qty:+l.qty}});
+      const rec={id:sh.id,date:sh.date,ts:sh.ts||(sh.date+'T12:00:00.000Z'),user:sh.user||'импорт',note:sh.note||'',lines,importId:pack.id};
+      if(isReserveOrder(o)){deductShip(d,o,lines.map(l=>({i:l.i,qty:l.qty})),rec.ts,rec.user);rec.stockDeducted=true}
+      o.shipments.push(rec);have.add(rec.id);added++;shipmentsAdded++;shipUnits+=lines.reduce((s,l)=>s+l.qty,0)});
+    if(!added)return null;
+    const tot=orderTotals(o);
+    if(tot.remaining<=0){o.status='done';o.doneAt=o.doneAt||ts;o.doneDate=o.doneDate||((o.shipments.slice(-1)[0]||{}).date||'');o.doneBy=o.doneBy||'импорт';o.doneHow=o.doneHow||'shipped'}
+    else if(tot.shipped>0)o.status='partial';
+    o.updated=ts;o.importUpdate=pack.id;return o};
+  const created=[];
+  let nextId=Math.max(+st.next||1,9022,...[...usedIds].map(n=>n+1));
+  (pack.orders||[]).forEach(spec=>{
+    const existing=byKey[spec.importKey];
+    if(existing){const o=JSON.parse(JSON.stringify(existing.data));const r=applyShips(o,spec);if(r){orderWrites.push({ref:existing.ref,data:o});ordersUpdated++}return}
+    if(!spec.create){notes.push('Заказ '+spec.importKey+' не найден — пропущен');return}
+    const vs=new Set((spec.lines||[]).map(l=>l.variant));
+    const dup=appOrders.find(a=>a.status!=='cancelled'&&norm(a.clientName)===norm(spec.clientName)&&String(a.ts||a.created||'')>='2026-11-30'&&(a.lines||[]).some(l=>vs.has(lineKey(l))));
+    if(dup){skippedOrders++;notes.push('Заказ '+spec.clientName+' (таблица '+spec.ts.slice(0,10)+', '+spec.lines.map(l=>l.qty+'×'+l.variant).join(', ')+') похож на заказ #'+dup.id+' из приложения — не создавался (проверьте вручную)');return}
+    while(usedIds.has(nextId))nextId++;
+    const id=nextId;usedIds.add(id);nextId++;
+    const o={id,ts:spec.ts,user:spec.user||'импорт',status:spec.status||'active',stockMode:'reserve',clientId:newCli[spec.clientFull]||newCli[spec.clientName]||(cliByName[norm(spec.clientFull)]||cliByName[norm(spec.clientName)]||{}).id||'',clientName:spec.clientName,deadline:spec.deadline||'',note:spec.note||'',lines:spec.lines||[],shipments:[],parts:[],shortfalls:[],hasShortfall:false,importId:pack.id,importKey:spec.importKey,uid:ME.uid,created:ts};
+    applyShips(o,spec);
+    created.push(o);
+    orderWrites.push({ref:F.doc(db,'orders',spec.docId||('imp-20261208-'+id)),data:o});ordersCreated++});
+  const next=Math.max(+st.next||1,nextId);
+  const logs=d.log.map(l=>({...l,uid:ME.uid}));
+  const stockDelta={};Object.keys(d.stock).forEach(k=>{const dv=(d.stock[k]||0)-((st.stock||{})[k]||0);if(dv)stockDelta[k]=dv});
+  notes.unshift('Обновление 08.12.2026: новых заказов '+ordersCreated+', обновлено заказов '+ordersUpdated+', новых отгрузок '+shipmentsAdded+' ('+shipUnits+' шт.)'+(skippedOrders?', пропущено заказов '+skippedOrders:'')+(skippedShips?', пропущено отгрузок '+skippedShips:'')+', записей списания '+logs.length+', новых клиентов '+cliWrites.length+'. Остатки склада из таблицы не записывались. Повтор не дублирует и не списывает склад дважды.');
+  const result={ordersCreated,ordersUpdated,shipmentsAdded,shipUnits,skippedOrders,skippedShips,clientsCreated:cliWrites.length,stockLogs:logs.length,stockDelta,notes:notes.concat(Object.values(pack.skipped||{}))};
+  if(dry)return{dry:true,...result};
+  const ops=[];
+  ops.push(()=>{const b=F.writeBatch(db);
+    b.set(R.stock,{stock:d.stock,expected:st.expected||{},next,buyDismissedThrough:st.buyDismissedThrough||0,buyDismissedSig:st.buyDismissedSig||'',buyDismissedAt:st.buyDismissedAt||null,buyDismissedBy:st.buyDismissedBy||null},{merge:true});
     b.set(R.cfg,{xlsxImportApplied:pack.id,xlsxImportAppliedAt:ts},{merge:true});
     cliWrites.forEach(x=>b.set(F.doc(db,'clients',x.id),x.data,{merge:true}));
     orderWrites.forEach(x=>b.set(x.ref,x.data));
@@ -262,8 +351,7 @@ W.FB={err,email,
     ops.push(()=>{const b=F.writeBatch(db);chunk.forEach(l=>b.set(F.doc(F.collection(db,'log')),l));return b.commit()})}
   for(const op of ops)await op();
   D.xlsxImportApplied=pack.id;D.xlsxImportAppliedAt=ts;D.stock=d.stock;
-  notes.unshift('Обновление 30.11.2026: новых заказов '+ordersCreated+', обновлено заказов '+ordersUpdated+', новых отгрузок '+shipmentsAdded+(skippedShips?', пропущено отгрузок '+skippedShips:'')+', записей списания '+logs.length+'. Повтор не дублирует отгрузки и не списывает склад дважды. Ноябрьская история и заказы из приложения не удалялись.');
-  return{ordersCreated,ordersUpdated,shipmentsAdded,skippedShips,stockLogs:logs.length,notes:notes.concat(Object.values(pack.skipped||{}))}},
+  return result},
 
  saveConfig(){return F.setDoc(R.cfg,cfgData())},
  async createUser(l,p,admin){const a2=initializeApp(firebaseConfig,'sec'+Date.now()),au2=getAuth(a2);

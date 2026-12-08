@@ -506,7 +506,7 @@ function authView(){const first=!BOOT;return`<main><form class="card" style="mar
 async function login(){try{await FB.login($('#un').value,$('#pw').value)}catch(e){bad(FB.err(e));render()}}
 async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n||p.length<6){bad('Логин и пароль (мин. 6 символов)');return render()}try{await FB.bootstrap(n,p)}catch(e){bad(FB.err(e));render()}}
 function logout(){FB.logout()}
-function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
+function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
 function migBanner(){let html='';
  if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 9</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
@@ -515,6 +515,8 @@ function migBanner(){let html='';
  else if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg ok">Импорт таблиц 29.11.2026 уже выполнен. <button id="xlsx-import-again" onclick="doXlsxImport(true)" style="margin-left:8px;min-height:36px">Повторить</button></div>`;
  if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg w" id="xlsxImport30Banner"><b>Обновление таблиц 30.11.2026</b><br>Добавит новый заказ Одесса на 20 антенн (30.11) и отгрузки 30.11: Рій 15 (закрыт), Дімедрол 6 (закрыт), Одесса 16 по заказу 25.11 (закрыт) и 2 по новому заказу (остаток 18). Списание со склада — только по этим новым отгрузкам резервных заказов (39 антенн). Ноябрьская история и заказы, созданные в приложении, не удаляются. Дмитрию добавится пометка «Не фарб». 1 шт. Торо 3.5-4.5 не импортируется (типа нет в CRM, в файле расходятся подписи 18-2 и 16-1).<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить обновление 30.11</button></div></div>`;
  else if(me().admin&&xlsxImportRank()>=2)html+=`<div class="msg ok">Обновление таблиц 30.11.2026 уже выполнено. <button id="xlsx-import-30-again" onclick="doXlsxImport30(true)" style="margin-left:8px;min-height:36px">Повторить 30.11</button></div>`;
+ if(me().admin&&xlsxImportRank()===2)html+=`<div class="msg w" id="xlsxImport1208Banner"><b>Обновление таблиц 08.12.2026</b><br>Добавит новые заказы и отгрузки с 01.12 по 07.12. Перед записью покажет предпросмотр: что будет создано и что пропущено (например, если такие заказы или отгрузки уже введены в приложении вручную). Остатки склада и сварка из таблицы <b>не записываются</b> — их можно сверить ниже, в «Ещё → Сверка с таблицей 08.12».<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Показать и применить 08.12</button></div></div>`;
+ else if(me().admin&&xlsxImportRank()>=3)html+=`<div class="msg ok">Обновление таблиц 08.12.2026 уже выполнено. <button id="xlsx-import-1208-again" onclick="doXlsxImport1208(true)" style="margin-left:8px;min-height:36px">Повторить 08.12</button></div>`;
  if(me().admin&&xlsxImportRank()<1&&D.inventoryApplied!=='2026-11-09')html+=`<div class="msg w"><b>Применить инвентарь 09.11.2026</b><br>Более новая таблица (29.11) заменит эти остатки стаканов и рупоров, если её импортировать. Имеет смысл только если импорт 29.11 делать не будете. Общие детали не трогает.<div class="line" style="margin-top:8px"><button class="p" onclick="doInvApply(false)">Применить инвентарь 09.11</button></div></div>`;
  else if(me().admin&&D.inventoryApplied==='2026-11-09'&&xlsxImportRank()<1)html+=`<div class="msg ok">Инвентарь 09.11.2026 уже применён. Есть более новая таблица — см. импорт 29.11 выше. <button onclick="doInvApply(true)" style="margin-left:8px;min-height:36px">Повторить 09.11</button></div>`;
  if(me().admin&&!localStorage.getItem('sprut_migrated')){let o;try{o=JSON.parse(localStorage.getItem('sprut_crm_v1'))}catch(e){}
@@ -525,10 +527,42 @@ async function doXlsxImport(force){const msg=force?'Повторить импо�
  try{const r=await FB.applyXlsxImport(!!force);if(r.already){ok('Импорт уже был выполнен');return render()}
   D.xlsxImportApplied='2026-11-29';if(r.notes&&r.notes.length)D._migNotes=r.notes;
   ok('Импорт выполнен: остатков '+r.stockChanged+', клиентов '+r.clients+', заказов '+r.orders+', сварки '+r.welding)}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
+function fmtPlan(r){const lines=[];lines.push('Новых заказов: '+r.ordersCreated+', обновить заказов: '+r.ordersUpdated+', новых отгрузок: '+r.shipmentsAdded+' ('+r.shipUnits+' шт.), новых клиентов: '+r.clientsCreated);
+ lines.push('Списание со склада по новым отгрузкам: '+Object.keys(r.stockDelta||{}).length+' позиций (резервные заказы)');
+ if(r.skippedOrders||r.skippedShips)lines.push('ПРОПУЩЕНО: заказов '+r.skippedOrders+', отгрузок '+r.skippedShips+' — см. примечание после применения.');
+ return lines.join('\n')}
+async function doXlsxImport1208(force){
+ try{const r=await FB.applyXlsxImport1208(!!force,true);
+  if(force&&r.ordersCreated===0&&r.shipmentsAdded===0&&!r.skippedOrders&&!r.skippedShips){ok('Обновление 08.12 уже полностью записано, повторять нечего');return render()}
+  const msg='Применить обновление 08.12.2026?\n\n'+fmtPlan(r)+'\n\nОстатки склада и сварка из таблицы НЕ записываются. Если эти заказы/отгрузки уже введены в приложении вручную — отмените и проверьте.';
+  if(!confirm(msg))return;
+  const x=await FB.applyXlsxImport1208(!!force,false);if(x.already){ok('Обновление 08.12 уже было выполнено');return render()}
+  D.xlsxImportApplied='2026-12-08';if(x.notes&&x.notes.length)D._migNotes=x.notes;
+  ok('Обновление 08.12: заказов +'+x.ordersCreated+', обновлено '+x.ordersUpdated+', отгрузок '+x.shipmentsAdded)}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
+function reconStockRows(){const S=(typeof XLSX_IMPORT_20261208!=='undefined'&&XLSX_IMPORT_20261208.sheet)||null;if(!S)return null;
+ const rows=[];const add=(k,sv)=>{const ap=D.stock[k]||0;rows.push({key:k,name:partName(D,k),app:ap,sheet:sv,diff:ap-sv})};
+ Object.entries(S.cups).forEach(([k,v])=>add(k,v));Object.entries(S.horns).forEach(([k,v])=>add(k,v));return{rows,S}}
+function reconWeldRows(){const S=XLSX_IMPORT_20261208.sheet;const sh={};S.welding.forEach(w=>{const k=w.group+'|'+w.code;sh[k]=(sh[k]||0)+w.remaining});
+ const gp={'Аватом':'roman','Дмитро':'dmytro'};const idOf=g=>gp[g];const out=[];const seen=new Set();
+ Object.entries(sh).forEach(([k,v])=>{const [g,code]=k.split('|');const pid=idOf(g);let ap=null;if(pid){const w=(D.welding||[]).find(x=>x.partnerId===pid&&x.code===code);ap=w?(+w.received||0)-(+w.returned||0):0;seen.add(pid+'|'+code)}out.push({group:g,code,sheet:v,app:ap})});
+ (D.welding||[]).forEach(w=>{const rem=(+w.received||0)-(+w.returned||0);if(rem>0&&!seen.has(w.partnerId+'|'+w.code)&&(w.partnerId==='roman'||w.partnerId==='dmytro'))out.push({group:w.partnerId==='roman'?'Аватом':'Дмитро',code:w.code,sheet:0,app:rem})});
+ return out}
+function reconCard(){if(!me().admin||xlsxImportRank()<2||typeof XLSX_IMPORT_20261208==='undefined')return'';
+ const R=reconStockRows();if(!R)return'';const bad=R.rows.filter(r=>r.diff!==0);const S=R.S;
+ const stockHtml=bad.length?`<table class="data"><thead><tr><th>Позиция</th><th class="num">В приложении</th><th class="num">В таблице</th><th></th></tr></thead><tbody>${bad.map(r=>`<tr><td>${esc(r.name)}</td><td class="num ${r.app<0?'zero':''}">${r.app}</td><td class="num">${r.sheet}</td><td class="acts"><button onclick="doReconSet('${r.key}',${r.sheet})">Выставить ${r.sheet}</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Стаканы и рупоры совпадают с таблицей.</p>';
+ const unc=Object.entries(S.hornsUnclear||{}).map(([k,v])=>`<li>${esc(partName(D,k))}: в таблице «${esc(v)}» (в приложении ${D.stock[k]||0}) — непонятная запись, не сверялась</li>`).join('');
+ const w=reconWeldRows();
+ const weldHtml=`<table class="data"><thead><tr><th>Сварщик · партия</th><th class="num">В приложении</th><th class="num">В таблице</th></tr></thead><tbody>${w.map(r=>`<tr><td>${esc(r.group)} · ${esc(r.code)}</td><td class="num">${r.app==null?'нет в приложении':r.app}</td><td class="num">${r.sheet}</td></tr>`).join('')}</tbody></table>`;
+ return`<div class="card" id="recon-card"><h2>Сверка с таблицей 08.12</h2><p class="small">Только просмотр. Склад по таблице не перезаписывается, пока вы сами не нажмёте «Выставить» у конкретной позиции (будет запись в журнале). Расхождение нормально: в таблице приход со сварки и ручные правки, которых в приложении могло не быть.</p>
+ <h3>Стаканы и рупоры (${bad.length} расходятся из ${R.rows.length})</h3><div class="tablewrap">${stockHtml}</div>${unc?`<ul class="small">${unc}</ul>`:''}
+ <p class="small">В таблице также: 3.5-4.5 — ${S.cup3545||0} стаканов, ${S.horn3545||0} рупоров (типа в CRM нет); краска ${S.paint}, грунт ${S.primer} (единицы не указаны, не сверялись).</p>
+ <h3>Сварка: остаток у сварщика</h3><div class="tablewrap">${weldHtml}</div><p class="small">В таблице новый учёт: колонки Аватом / Дмитро / Правий / 4 БОП. «Аватом» сопоставлено с первым сварщиком (Сварщик 1); «Правий» и «4 БОП» в приложении не заведены. Сварка не импортируется.</p></div>`}
+async function doReconSet(k,v){if(!confirm('Выставить «'+partName(D,k)+'» = '+v+' по таблице 08.12 (сейчас '+(D.stock[k]||0)+')? Будет запись в журнале движения склада.'))return;
+ try{await FB.adjust(k,+v,'set','Сверка с таблицей 08.12');ok('Выставлено: '+partName(D,k)+' = '+v)}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 async function doXlsxImport30(force){const msg=force?'Повторить обновление 30.11.2026? Уже записанные отгрузки не дублируются и склад повторно не списывается. Заказы из приложения не трогаются.':'Применить обновление 30.11.2026: новый заказ Одесса (20 антенн), отгрузки 30.11 на 39 антенн со списанием склада, пометка «Не фарб» для Дмитра? Ноябрьская история сохранится. 1 шт. Торо 3.5-4.5 не будет импортирована.';
  if(!confirm(msg))return;
  try{const r=await FB.applyXlsxImport30(!!force);if(r.already){ok('Обновление 30.11 уже было выполнено');return render()}
-  D.xlsxImportApplied='2026-11-30';if(r.notes&&r.notes.length)D._migNotes=r.notes;
+  if(D.xlsxImportApplied!=='2026-12-08')D.xlsxImportApplied='2026-11-30';if(r.notes&&r.notes.length)D._migNotes=r.notes;
   ok('Обновление 30.11: заказов +'+r.ordersCreated+', обновлено '+r.ordersUpdated+', отгрузок '+r.shipmentsAdded)}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 async function doInvApply(force){if(force&&!confirm('Перезаписать остатки рупоров/стаканов (5–9 ГГц) по инвентарю 09.11.2026?'))return;
  try{const r=await FB.applyInventory(INV_STOCK_20261109);D.inventoryApplied='2026-11-09';ok('Инвентарь применён: изменено '+r.changed+' из '+r.total+' позиций')}catch(e){bad(FB.err(e))}render()}
@@ -736,7 +770,7 @@ function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'
 function histView(){oChip='done';view='orders';showForm=false;return ordersView()}
 function logCard(){return`<div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход, отгрузки и корректировки — отдельно.</p>
 ${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений — они появятся после прихода, отгрузки или правки остатка.</p>'}</div>`}
-function setView(){const body=clientsCard()+exportCard()+logCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+function setView(){const body=clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
@@ -912,5 +946,6 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 <script src="xlsx-import-20261129.js" charset="utf-8"></script>
 <script src="xlsx-import-20261130.js" charset="utf-8"></script>
+<script src="xlsx-import-20261208.js" charset="utf-8"></script>
 <script src="export.js" charset="utf-8"></script>
 <script type="module" src="db.js"></script></body></html>
