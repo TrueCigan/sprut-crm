@@ -106,13 +106,13 @@ TYPES.forEach(t=>{DEFAULT_DBIS.forEach(dbi=>{stock[t+'|'+dbi+'|horn']=dbi===14?t
  DEFAULT_CONNS.forEach(c=>{stock[t+'|'+c+'|cup']=c===1?tv[t][1]:0;thr[t+'|'+c+'|cup']=5})});
 Object.assign(stock,{m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:3000,paint:800});
 Object.assign(thr,{m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:1000,paint:1000});
-return{schema:9,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
- shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 12',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50}],
+return{schema:10,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+ shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
 d.users=(d.users||[]).map(u=>({login:u.login||u.name,name:u.name||u.login,pw:u.pw,admin:!!u.admin,disabled:!!u.disabled}));d.stock=d.stock||{};d.thr=d.thr||{};d.orders=d.orders||[];d.log=d.log||[];d.shared=d.shared||[];return d}
-function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<9)return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
+function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<10)return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
@@ -217,6 +217,17 @@ function migrateV9(d){const notes=[];
  if(!d.schema||d.schema<8){const r=migrateV8(d);notes.push(...r.notes)}
  notes.push('Схема 9: новые заказы резервируют детали («обещано»), списание со склада — при отгрузке. Уже открытые заказы помечены как «уже списаны» (отгрузка их повторно не списывает). Отмена после частичной отгрузки снимает только остаток. Список «Докупить» считается по живым резервам.');
  d.schema=9;return{notes:[...new Set(notes)]}}
+function migrateV10(d){const notes=[];
+ if(!d.schema||d.schema<9){const r=migrateV9(d);notes.push(...r.notes)}
+ if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id))){const r=migrateV5(d);notes.push(...r.notes)}
+ const c12=(d.shared||[]).find(p=>p.id==='cma12');
+ if(c12){const old=c12.name;
+  if(!old||old==='CMA разъём 12'){c12.name='CMA разъём 11.5';
+   notes.push('Схема 10: «'+(old||'CMA разъём 12')+'» теперь называется «CMA разъём 11.5» (ключ склада прежний, остаток '+(d.stock&&d.stock.cma12!=null?d.stock.cma12+' шт':'как был')+', минимум и ожидаемые поставки не менялись).')}
+  else notes.push('Схема 10: «CMA разъём 12» используется как CMA 11.5; ваше название «'+old+'» оставлено. Остаток '+(d.stock&&d.stock.cma12!=null?d.stock.cma12+' шт':'как был')+' не менялся.')}
+ else notes.push('«CMA разъём 12» в списке не найден — не добавлялся.');
+ notes.push('Новое списание разъёмов: CMA 15 — 5-6 и 8-9 ГГц; CMA 11.5 — все остальные диапазоны (3-4, 4-5, 6-7, 7-8 и др.). Количество = число разъёмов варианта (1 или 2). CMA 20 больше не списывается автоматически (остаток сохранён: '+(d.stock&&d.stock.cma20!=null?d.stock.cma20+' шт':'как был')+'). Старый «CMA разъём» не списывается. Уже записанные заказы и журнал не пересчитывались.');
+ d.schema=10;return{notes:[...new Set(notes)]}}
 function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<2){const r=migrateV2(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<3){const r=migrateV3(d);notes.push(...r.notes)}
@@ -228,18 +239,20 @@ function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<7||((d.shared||[]).some(p=>p.id==='cma'&&+p.qty!==0))){const r=migrateV7(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<8){const r=migrateV8(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<9){const r=migrateV9(d);notes.push(...r.notes)}
+ if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
  return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){const t=((d&&d.types)||(typeof D!=='undefined'&&D&&D.types)||[]).find(x=>x.id===typeId)||{id:typeId,name:String(typeId||'')};
- if(t.id==='3-4')return 'cma20';if(t.id==='5-6')return 'cma15';
- const g=ghz(t);if(g===3)return 'cma20';if(g===5)return 'cma15';return 'cma12'}
+ if(t.id==='5-6'||t.id==='8-9')return 'cma15';
+ const g=ghz(t);if(g===5||g===8)return 'cma15';return 'cma12'}
 function sharedLocked(p){return !!p&&['cma','cap','cma12','cma15','cma20'].includes(p.id)}
 function sharedQty(p,conn,typeId,d){if(p.id==='cma')return 0;if(p.id==='cap')return +conn===1?1:0;
- if(p.id==='cma12'||p.id==='cma15'||p.id==='cma20')return cmaPartFor(typeId,d)===p.id?(+conn||0):0;
+ if(p.id==='cma20')return 0;
+ if(p.id==='cma12'||p.id==='cma15')return cmaPartFor(typeId,d)===p.id?(+conn||0):0;
  return +p.qty||0}
-function sharedQtyHint(p){if(p.id==='cma')return 'не списывается (заменён на CMA 12/15/20)';if(p.id==='cap')return '1 при 1 разъёме, 0 при 2';
- if(p.id==='cma20')return '=число разъёмов, только 3-4 ГГц';if(p.id==='cma15')return '=число разъёмов, только 5-6 ГГц';
- if(p.id==='cma12')return '=число разъёмов, остальные диапазоны (4-5, 6-7, 7-8, 8-9)';return 'на 1 ант.: '+p.qty}
+function sharedQtyHint(p){if(p.id==='cma')return 'не списывается (заменён на CMA 11.5/15)';if(p.id==='cap')return '1 при 1 разъёме, 0 при 2';
+ if(p.id==='cma20')return 'не списывается автоматически (остаток сохранён)';if(p.id==='cma15')return '=число разъёмов, 5-6 и 8-9 ГГц';
+ if(p.id==='cma12')return '=число разъёмов, остальные диапазоны (3-4, 4-5, 6-7, 7-8 и др.)';return 'на 1 ант.: '+p.qty}
 function parseVariant(l){if(typeof l==='string'){const p=l.split('|');return{typeId:p[0],dbi:+p[1],conn:+p[2]}}
  if(l.variant){const p=String(l.variant).split('|');return{typeId:p[0],dbi:+p[1],conn:+p[2]}}
  return{typeId:l.type,dbi:+l.dbi||14,conn:+l.conn||1}}
@@ -508,7 +521,7 @@ async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n|
 function logout(){FB.logout()}
 function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 9</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 10</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются. Разъёмы: CMA 15 — 5-6 и 8-9 ГГц; «CMA разъём 12» переименовывается в «CMA разъём 11.5» и списывается на все остальные диапазоны; CMA 20 больше не списывается автоматически, его остаток сохраняется.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
@@ -829,7 +842,7 @@ ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.tri
 <label class="small">дБи через запятую</label><input value="${(t.dbis||[]).join(',')}" onchange="setDbis('${tid}',this.value)">
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
 <p class="small">Готовый рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Части рупора: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
-<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. CMA 20 = число разъёмов, только 3-4 ГГц; CMA 15 — только 5-6 ГГц; CMA 12 — остальные диапазоны. Старый «CMA разъём» не списывается (остаток сохранён). Заглушка = 1 при 1 разъёме, 0 при 2.</p>'}
+<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. CMA 15 = число разъёмов, 5-6 и 8-9 ГГц; CMA 11.5 — все остальные диапазоны. CMA 20 не списывается автоматически. Старый «CMA разъём» не списывается (остаток сохранён). Заглушка = 1 при 1 разъёме, 0 при 2.</p>'}
 <table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
 <td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
