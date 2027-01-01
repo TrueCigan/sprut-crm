@@ -130,6 +130,7 @@ table.data tr.is-open td{background:var(--soft)}
  .picshell main{padding:4px 10px 6px}.picgrid{gap:8px}.pictile{border-radius:16px;padding:3px}
  .piccap{font-size:18px;padding:1px 2px 3px}
  .home-alert{min-height:20px;font-size:12px}}
+.selname-action{font-size:clamp(22px,5.6vw,32px);overflow-wrap:anywhere}.selname-action+ .selstock{margin-top:6px}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -683,11 +684,11 @@ function tileTotal(id){const ks=tileKeys(id);const units=new Set(ks.map(k=>partU
  if(units.size>1)return'';return ks.reduce((s,k)=>s+(D.stock[k]||0),0)+' '+([...units][0]||'')}
 /* steps of a flow */
 function flowSteps(){const t=pic.tile;
- if(t==='horns')return['kind','type','dbi','qty'];
- if(t==='cups')return['type','conn','qty'];
- if(t==='cons')return pic.item==='belt'?['item','belt','qty']:['item','qty'];
- if(t==='other')return['item','qty'];
- return['qty']}
+ if(t==='horns')return['kind','type','dbi','action','qty'];
+ if(t==='cups')return['type','conn','action','qty'];
+ if(t==='cons')return pic.item==='belt'?['item','belt','action','qty']:['item','action','qty'];
+ if(t==='other')return['item','action','qty'];
+ return['action','qty']}
 function flowStep(){const st=flowSteps();return st[Math.min(pic.step||0,st.length-1)]}
 function flowKey(){const t=pic.tile;
  if(t==='horns')return pic.typeId&&pic.dbi!=null&&pic.kind?pic.typeId+'|'+pic.dbi+'|'+pic.kind:null;
@@ -703,16 +704,16 @@ function navReplace(){history.replaceState(snap(),'')}
 window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
 function openTile(id){const t=tileById(id);if(!t)return;
  if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
- pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='tile';navPush();render();scrollTo(0,0)}
-function startFlow(mode){pic={...pic,mode,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
-function pickStep(field,val){pic[field]=val;pic.err='';pic.done='';
+ pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
+function startFlow(mode){if(!flowKey()||flowStep()!=='action')return;pic={...pic,mode,qty:1,step:(pic.step||0)+1,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
+function pickStep(field,val){pic[field]=val;pic.mode=null;pic.err='';pic.done='';
  if(field==='item'&&val!=='belt')pic.belt=null;
  pic.step=(pic.step||0)+1;if(flowStep()==='qty')pic.qty=1;navPush();render();scrollTo(0,0)}
 function goBack(){if(history.state&&history.state.sprut&&history.length>1){history.back();return}
  view='home';pic.tile=null;render()}
 function setQty(v){v=Math.floor(+v);if(!(v>=1))v=1;pic.qty=v;pic.err='';const el=$('#pq_qty');if(el&&+el.value!==v)el.value=v}
 function qtyDelta(d){setQty((pic.qty||1)+d)}
-async function confirmFlow(){const k=flowKey();if(!k){pic.err='Сначала выберите позицию';return render()}
+async function confirmFlow(){if(flowStep()!=='qty'||(pic.mode!=='in'&&pic.mode!=='out'))return;const k=flowKey();if(!k){pic.err='Сначала выберите позицию';return render()}
  const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;
  if(!(q>0)){pic.err='Укажите количество больше нуля';pic.done='';return render()}
  try{await FB.manualMove(k,q,pic.mode==='out'?'out':'in');
@@ -726,11 +727,17 @@ function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible(
  return`<button class="home-alert" id="homeAlert" onclick="go('inv')">${esc(parts.join(' · '))} ›</button>`}
 function picHomeView(){return`${homeAlertLine()}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
 function backBtn(){return`<button class="backbtn" id="backBtn" onclick="goBack()">← Назад</button>`}
-function tileView(){const t=tileById(pic.tile)||TILES[0];const tot=tileTotal(t.id);
- return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle">${esc(t.label)}</div>${tot?`<div class="small">Всего на складе: ${esc(tot)}</div>`:''}</div></div>
-<div class="bigpair"><button class="bigbtn add" id="btnAdd" onclick="startFlow('in')">Добавить</button><button class="bigbtn out" id="btnOut" onclick="startFlow('out')">Списать</button></div></div>`}
+function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
+ const head=k&&findPart(D,k).p
+  ?`<div><div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${D.stock[k]||0} ${esc(partUnit(D,k))}</b></div></div>`
+  :`<div><div class="tiletitle">${esc(t.label)}</div></div>`;
+ const actions=k&&findPart(D,k).p
+  ?`<div class="bigpair"><button class="bigbtn add" id="btnAdd" onclick="startFlow('in')">Добавить</button><button class="bigbtn out" id="btnOut" onclick="startFlow('out')">Списать</button></div>`
+  :`<div class="msg e">Позиция не найдена. ${me().admin?'Администратору: нажмите «Обновить схему и сиды» в «Ещё».':'Попросите администратора обновить склад.'}</div>`;
+ return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt="">${head}</div>${actions}</div>`}
 function chips(list){return`<div class="bigchips">${list.map(([v,lab,sub])=>`<button class="bigchip" data-val="${esc(String(v))}" onclick="pickStep('${sub}',${typeof v==='string'?`'${v}'`:v})">${esc(lab)}</button>`).join('')}</div>`}
 function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();const out=pic.mode==='out';
+ if(st==='action')return tileView();
  let body='',title='';
  if(st==='kind'){title='Что именно?';body=`<div class="bigpair col"><button class="bigbtn" onclick="pickStep('kind','blank')">Части рупора</button><button class="bigbtn" onclick="pickStep('kind','horn')">Готовый рупор</button></div>`}
  else if(st==='type'){title='Диапазон (ГГц)';body=chips(D.types.map(x=>[x.id,ghzLabel(x),'typeId']))}
@@ -748,11 +755,12 @@ function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();con
 <div class="qtyunit">${esc(u)}</div>
 ${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
 <button class="bigbtn confirm ${out?'out':'add'}" id="flowConfirm" onclick="confirmFlow()">${out?'Списать':'Добавить'}</button>`}}
- const crumb=[t.label,out?'Списать':'Добавить'];
+ const crumb=[t.label];
  if(pic.tile==='horns'&&pic.kind&&st!=='kind')crumb.push(pic.kind==='blank'?'Части рупора':'Готовый рупор');
  if(pic.typeId&&st!=='type'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty)crumb.push(ghzLabel(ty))}
  if(pic.dbi!=null&&st!=='dbi')crumb.push(pic.dbi+' дБи');
  if(pic.conn!=null&&st!=='conn')crumb.push(pic.conn+' разъём.');
+ if(st==='qty'&&pic.mode)crumb.push(out?'Списать':'Добавить');
  return`<div class="tilepage flow">${backBtn()}<div class="crumb">${esc(crumb.join(' · '))}</div><h2 class="steptitle">${title}</h2>${body}</div>`}
 function menuHtml(){if(!menuOpen)return'';
  const items=[['today','Сегодня (сводка)'],['orders','Заказы'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
