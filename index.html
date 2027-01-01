@@ -134,6 +134,7 @@ table.data tr.is-open td{background:var(--soft)}
 .chipsub{display:block;font-size:13px;font-weight:650;color:var(--mut);margin-top:6px;line-height:1.25}.bigchip{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
 .selsub{font-weight:800;color:var(--mut)}
 table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:14px}table.antplan th,table.antplan td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-weight:700}table.antplan tr.short td{color:var(--bad)}
+@media(max-width:1023px){.shell>main{width:100%;min-width:0}.shell>main .msg{overflow-wrap:anywhere}}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -822,7 +823,7 @@ function antennaConfirmHtml(){const n=pic.qty;const plan=antennaPlan(D,pic.typeI
 <table class="antplan" id="antPlan"><tr><th>Деталь</th><th>Списать</th><th>Сейчас</th><th>Станет</th></tr>${plan.map(x=>`<tr class="${x.short?'short':''}" data-key="${esc(x.key)}"><td>${esc(x.name)}</td><td class="num">−${fmtN(x.qty)} ${esc(x.unit)}</td><td class="num">${fmtN(x.have)}</td><td class="num ${x.short?'zero':''}">${fmtN(x.after)}</td></tr>`).join('')}</table>
 ${bad.length&&!pic.done?`<div class="flowerr" id="antShort">Не хватает на складе:<br>${bad.map(x=>esc(x.name)+': есть '+fmtN(x.have)+', нужно '+fmtN(x.qty)+' '+esc(x.unit)).join('<br>')}</div>`:''}
 ${pic.err&&!bad.length?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
-${pic.done?'':`<button class="bigbtn confirm out" id="antConfirm" onclick="confirmAntenna()" ${bad.length?'disabled':''}>Списать</button>`}</div>`}
+${pic.done?'':`<button class="bigbtn confirm out" id="antConfirm" onclick="confirmAntenna()" ${bad.length?'disabled':''}>Списать</button>`}`}
 function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();const out=pic.mode==='out';
  if(st==='action'||st==='aact')return tileView();
  let body='',title='';
