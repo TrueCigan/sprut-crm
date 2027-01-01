@@ -160,6 +160,12 @@ function schema14Missing(d){
  return false}
 
 const ND='nd';
+function archived34(d,k){const p=String(k||'').split('|');if(p.length!==3||p[0]!=='3-4'||!['horn','blank'].includes(p[2])||isND(p[1]))return false;
+ const t=((d&&d.types)||[]).find(x=>x.id==='3-4');return !!t&&noDbiType(t)}
+function liveHornDbi(d,typeId,dbi){if(typeId==='3-4'){const t=((d&&d.types)||[]).find(x=>x.id==='3-4');if(t&&noDbiType(t))return ND}return dbi}
+function schema15Missing(d){const t=(d.types||[]).find(x=>x.id==='3-4');if(!t)return false;
+ return !noDbiType(t)||d.stock['3-4|'+ND+'|horn']==null||d.stock['3-4|'+ND+'|blank']==null}
+
 function isND(x){return String(x)===ND}
 function noDbiType(t){return !!t&&(t.dbis||[]).length===1&&isND(t.dbis[0])}
 function dbiNum(x){return isND(x)?0:+x}
@@ -191,22 +197,22 @@ function seed(){const stock={},thr={};const tv={'10-12':[0,0,0],'3-4':[40,20,20]
 TYPES.forEach(t=>{DEFAULT_DBIS.forEach(dbi=>{stock[t+'|'+dbi+'|horn']=dbi===14?tv[t][0]:0;thr[t+'|'+dbi+'|horn']=10;
  stock[t+'|'+dbi+'|blank']=0;thr[t+'|'+dbi+'|blank']=0});
  DEFAULT_CONNS.forEach(c=>{stock[t+'|'+c+'|cup']=c===1?tv[t][1]:0;thr[t+'|'+c+'|cup']=5})});
-TYPES.forEach(t=>{if(t==='10-12'){DEFAULT_DBIS.forEach(dbi=>{delete stock[t+'|'+dbi+'|horn'];delete thr[t+'|'+dbi+'|horn'];delete stock[t+'|'+dbi+'|blank'];delete thr[t+'|'+dbi+'|blank']});stock[t+'|'+ND+'|horn']=0;thr[t+'|'+ND+'|horn']=10;stock[t+'|'+ND+'|blank']=0;thr[t+'|'+ND+'|blank']=0}});
+TYPES.forEach(t=>{if(t==='10-12'||t==='3-4'){DEFAULT_DBIS.forEach(dbi=>{delete stock[t+'|'+dbi+'|horn'];delete thr[t+'|'+dbi+'|horn'];delete stock[t+'|'+dbi+'|blank'];delete thr[t+'|'+dbi+'|blank']});stock[t+'|'+ND+'|horn']=0;thr[t+'|'+ND+'|horn']=10;stock[t+'|'+ND+'|blank']=0;thr[t+'|'+ND+'|blank']=0}});
 stock['5-6|19.5|horn']=0;thr['5-6|19.5|horn']=10;stock['5-6|19.5|blank']=0;thr['5-6|19.5|blank']=0;stock['5-6|VTX|cup']=0;thr['5-6|VTX|cup']=5;
 Object.assign(stock,{mesh:0,belt_p60:0,belt_p320:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:7.5,paint:2});
 Object.assign(stock,{conn_56:0,conn_68:0,conn_89:0});Object.assign(thr,{conn_56:5,conn_68:5,conn_89:5,m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:2.5,paint:2.5});
-return{schema:14,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',connItem:DEFAULT_CONN_MAP[t],dbis:t==='10-12'?[ND]:t==='5-6'?[...DEFAULT_DBIS,19.5].sort((a,b)=>a-b):[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+return{schema:15,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',connItem:DEFAULT_CONN_MAP[t],dbis:(t==='10-12'||t==='3-4')?[ND]:t==='5-6'?[...DEFAULT_DBIS,19.5].sort((a,b)=>a-b):[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
  shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:4},{id:'cma',name:'CMA разъём',unit:'шт',qty:0,archived:true},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0,archived:true},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0,archived:true},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0,archived:true},...CONN_ITEMS_V14.map(x=>({...x})),{id:'cap',name:'Заглушка',unit:'шт',qty:0},{id:'primer',name:'Грунт',unit:'бал.',qty:0.05},{id:'paint',name:'Краска',unit:'бал.',qty:0.1},...NEW_ITEMS_V11.filter(x=>x.id==='mesh'||x.id==='belt_p60').map(x=>({...x})),{id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
 d.users=(d.users||[]).map(u=>({login:u.login||u.name,name:u.name||u.login,pw:u.pw,admin:!!u.admin,disabled:!!u.disabled}));d.stock=d.stock||{};d.thr=d.thr||{};d.orders=d.orders||[];d.log=d.log||[];d.shared=d.shared||[];return d}
-function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<14)return true;if(schema14Missing(d))return true;if(!d.schema||d.schema<13)return true;if(schema13Missing(d))return true;return needsMigCore12(d)}
+function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<15)return true;if(schema15Missing(d))return true;if(schema14Missing(d))return true;if(!d.schema||d.schema<13)return true;if(schema13Missing(d))return true;return needsMigCore12(d)}
 function needsMigCore12(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<12)return true;if(!d.types.some(t=>t.id==='10-12'))return true;if(!d.shared.some(p=>p.id==='belt_p320'))return true;if(d.shared.some(p=>['belt_p40','belt_p80','belt_p120','belt_p150'].includes(p.id)&&!(+d.stock[p.id]>0)))return true;if(['paint','primer'].some(id=>{const p=d.shared.find(x=>x.id===id);return p&&p.unit!=='бал.'&&/мл/i.test(p.unit||'мл')}))return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
- if(d.types.some(t=>!t.dbis||!t.conns||(t.id!=='10-12'&&DEFAULT_DBIS.some(x=>!(t.dbis||[]).includes(x)))))return true;
+ if(d.types.some(t=>!t.dbis||!t.conns||(t.id!=='10-12'&&!(t.id==='3-4'&&noDbiType(t))&&DEFAULT_DBIS.some(x=>!(t.dbis||[]).includes(x)))))return true;
  if(d.types.some(t=>(t.dbis||DEFAULT_DBIS).some(dbi=>d.stock[t.id+'|'+dbi+'|blank']==null)))return true;
  if(!d.weldingSeeded)return true;
  return false}
@@ -429,6 +435,31 @@ function migrateV14(d){const notes=[];
  notes.push('Схема 14: разъёмы теперь «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». '+CONN_IDS_V14.map(id=>{const p=d.shared.find(x=>x.id===id);return (p?p.name:id)+' — '+connRangesForItem(id,d).join(', ')}).join('; ')+'. Количество = число разъёмов антенны. Привязку можно изменить в «Ещё» → «Состав и варианты».');
  d.schema=14;return{notes:[...new Set(notes)]}}
 
+function migrateV15(d){const notes=[];
+ d.stock=d.stock||{};d.thr=d.thr||{};
+ const t=d.types.find(x=>x.id==='3-4');
+ if(t){
+  const old=new Set((t.dbis||[]).filter(x=>!isND(x)).map(String));
+  Object.keys(d.stock).forEach(k=>{const p=k.split('|');if(p.length===3&&p[0]==='3-4'&&['horn','blank'].includes(p[2])&&!isND(p[1]))old.add(p[1])});
+  if(!noDbiType(t)||old.size&&!t.archivedDbis){
+   const snap={...(t.archivedStock||{})};
+   old.forEach(x=>['horn','blank'].forEach(kind=>{const k='3-4|'+x+'|'+kind;if(d.stock[k]!=null&&snap[k]==null)snap[k]=d.stock[k]}));
+   t.archivedDbis=[...new Set([...(t.archivedDbis||[]),...old])].sort((a,b)=>+a-+b);
+   t.archivedStock=snap;
+  }
+  const first=!noDbiType(t);
+  t.dbis=[ND];
+  if(d.stock['3-4|'+ND+'|horn']==null)d.stock['3-4|'+ND+'|horn']=0;
+  if(d.stock['3-4|'+ND+'|blank']==null)d.stock['3-4|'+ND+'|blank']=0;
+  if(d.thr['3-4|'+ND+'|horn']==null)d.thr['3-4|'+ND+'|horn']=10;
+  if(d.thr['3-4|'+ND+'|blank']==null)d.thr['3-4|'+ND+'|blank']=0;
+  if(first){
+   const prev=Object.entries(t.archivedStock||{}).filter(([k,v])=>+v).map(([k,v])=>k+' = '+fmtN(v));
+   notes.push('Схема 15: рупор 3-4 ГГц теперь один, без вариантов дБи, как 10-12. Прежние варианты 3-4 скрыты; их остатки не перенесены'+(prev?' (сохранены для истории: '+prev.join(', ')+')':'')+'. Остаток выставляется в «Сверка с таблицей 01.01».');
+  }
+ }
+ d.schema=15;return{notes}}
+
 function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<2){const r=migrateV2(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<3){const r=migrateV3(d);notes.push(...r.notes)}
@@ -445,6 +476,7 @@ function runMigrations(d){migrate(d);const notes=[];
  if(needsMigBefore13(d)||!d.schema||d.schema<12){const r=migrateV12(d);notes.push(...r.notes);if(r.logs.length)d._migLog=[...(d._migLog||[]),...r.logs]}
  if(!d.schema||d.schema<13||schema13Missing(d)){const r=migrateV13(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<14||schema14Missing(d)){const r=migrateV14(d);notes.push(...r.notes)}
+ if(!d.schema||d.schema<15||schema15Missing(d)){const r=migrateV15(d);notes.push(...r.notes)}
  return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){return connItemFor(typeId,d)}
@@ -509,7 +541,7 @@ function typeHasActivity(d,typeId){const t=(d.types||[]).find(x=>x.id===typeId);
   for(const c of (t.conns||[])){if((d.stock[typeId+'|'+c+'|cup']||0)>0)return true}
   for(const p of (t.parts||[])){if((d.stock[typeId+'|'+p.id]||0)>0)return true}
   return false}
-function keyInUse(d,k){const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
+function keyInUse(d,k){if(archived34(d,k))return false;const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
   if(f.kind==='blank'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi);return stock>0||exp>0||w>0}
   if(f.kind==='horn'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi),m=d.stock[blankKey(typeId,f.dbi)]||0;return stock>0||exp>0||w>0||m>0||demand}
   if(f.kind==='cup')return (d.stock[k]||0)>0||demand||typeHasActivity(d,typeId);
@@ -545,7 +577,7 @@ function weldSendCore(d,rec,n,user,partnerName){n=+n;if(!(n>0)||n!==Math.floor(n
  rec.received=(+rec.received||0)+n;return{deducted:need,short:0,need,received:rec.received}}
 function weldRecvCore(d,rec,m,user,partnerName){m=+m;if(!(m>0)||m!==Math.floor(m))throw Error('Укажите целое количество');
  const rem=weldRem(rec);if(m>rem)throw Error('Нельзя принять больше, чем на сварке у партнёра ('+rem+')');
- rec.returned=(+rec.returned||0)+m;const hk=hornKey(rec.typeId,rec.dbi);
+ rec.returned=(+rec.returned||0)+m;const hk=hornKey(rec.typeId,liveHornDbi(d,rec.typeId,rec.dbi));
  d.stock[hk]=(d.stock[hk]||0)+m;const ts=new Date().toISOString(),who=partnerName||rec.partnerId||'';
  d.log.unshift({ts,user,key:hk,name:partName(d,hk),delta:m,kind:'Сварка ← '+who+' · '+rec.code});
  return{returned:rec.returned,remainder:weldRem(rec)}}
@@ -564,9 +596,9 @@ function partName(d,k){const f=findPart(d,k);if(!f.p)return k+' (удалено)
  return f.p.name+(f.t?' ('+f.t.name+')':'')}
 function p0(k){return String(k).split('|')[0]}
 function partUnit(d,k){const{p}=findPart(d,k);return p?p.unit:''}
-function requirements(d,lines){const r={};const vb=d.vbom||{horn:{qty:1},cup:{qty:1}};
+function requirements(d,lines,original=false){const r={};const vb=d.vbom||{horn:{qty:1},cup:{qty:1}};
  lines.forEach(l=>{const q=+l.qty;if(!(q>0))return;const{typeId,dbi,conn}=parseVariant(l);const t=(d.types||[]).find(x=>x.id===typeId);if(!t)return;
-  const hk=typeId+'|'+dbi+'|horn';r[hk]=(r[hk]||0)+(vb.horn?.qty??1)*q;
+  const hk=typeId+'|'+(original?dbi:liveHornDbi(d,typeId,dbi))+'|horn';r[hk]=(r[hk]||0)+(vb.horn?.qty??1)*q;
   const ck=typeId+'|'+conn+'|cup';r[ck]=(r[ck]||0)+(vb.cup?.qty??1)*q;
   (t.parts||[]).forEach(p=>{const k=typeId+'|'+p.id;r[k]=(r[k]||0)+(+p.qty||0)*q});
   (d.shared||[]).forEach(p=>{const sq=sharedQty(p,conn,typeId,d);if(sq>0)r[p.id]=(r[p.id]||0)+sq*q})});
@@ -577,7 +609,7 @@ function placeOrder(d,lines,user,meta){meta=meta||{};const req=requirements(d,li
  const parts=req.map(x=>{const have=d.stock[x.key]||0;const short=Math.max(0,x.need-have);
   return{key:x.key,name:partName(d,x.key),need:x.need,have,deducted:0,reserved:x.need,short}});
  const shortfalls=parts.filter(p=>p.short>0).map(p=>({key:p.key,name:p.name,need:p.need,have:p.have,short:p.short}));
- const flines=lines.filter(l=>+l.qty>0).map(l=>{const{typeId,dbi,conn}=parseVariant(l);return{variant:typeId+'|'+dbi+'|'+conn,type:typeId,dbi,conn,label:variantLabel(typeId,dbi,conn),name:variantLabel(typeId,dbi,conn),qty:+l.qty}});
+ const flines=lines.filter(l=>+l.qty>0).map(l=>{const pv=parseVariant(l),typeId=pv.typeId,conn=pv.conn,dbi=liveHornDbi(d,typeId,pv.dbi);return{variant:typeId+'|'+dbi+'|'+conn,type:typeId,dbi,conn,label:variantLabel(typeId,dbi,conn),name:variantLabel(typeId,dbi,conn),qty:+l.qty}});
  d.orders.unshift({id,ts,user,status:'new',stockMode:'reserve',clientId:meta.clientId||'',clientName:meta.clientName||'',deadline:meta.deadline,note:meta.note||'',lines:flines,parts,shortfalls,hasShortfall:shortfalls.length>0,shipments:[]});
  return{id,parts,shortfalls,reserved:true}}
 function lineKey(l){return l.variant||((l.type||l.typeId)+'|'+l.dbi+'|'+l.conn)}
@@ -622,10 +654,10 @@ function deductShip(d,o,items,ts,user){if(!isReserveOrder(o))return[];
  addDeducted(o,parts);return parts}
 function addDeducted(o,parts){o.parts=o.parts||[];(parts||[]).forEach(p=>{let x=o.parts.find(i=>i.key===p.key);if(!x){o.parts.push({key:p.key,name:p.name,need:p.need||0,have:p.have,deducted:+p.deducted||0,short:p.short||0});return}
   x.deducted=(+x.deducted||0)+(+p.deducted||0)})}
-function shippedReq(d,o){const acc={};(o.shipments||[]).forEach(sh=>{(sh.lines||[]).forEach(x=>{const i=x.i!=null?+x.i:(o.lines||[]).findIndex(l=>lineKey(l)===lineKey(x));const l=(o.lines||[])[i];if(!l)return;acc[i]=acc[i]||{...l,qty:0};acc[i].qty+=(+x.qty||0)})});
- return requirements(d,Object.values(acc))}
+function shippedReq(d,o,original=false){const acc={};(o.shipments||[]).forEach(sh=>{(sh.lines||[]).forEach(x=>{const i=x.i!=null?+x.i:(o.lines||[]).findIndex(l=>lineKey(l)===lineKey(x));const l=(o.lines||[])[i];if(!l)return;acc[i]=acc[i]||{...l,qty:0};acc[i].qty+=(+x.qty||0)})});
+ return requirements(d,Object.values(acc),original)}
 function cancelCore(d,o,ts,user){if(!isOpenOrder(o))throw Error('Заказ уже закрыт');
- if(isLegacyOrder(o)){const ship=shippedReq(d,o);const shipMap={};ship.forEach(x=>shipMap[x.key]=x.need);
+ if(isLegacyOrder(o)){const ship=shippedReq(d,o,true);const shipMap={};ship.forEach(x=>shipMap[x.key]=x.need);
   (o.parts||[]).forEach(p=>{const ret=Math.max(0,(+p.deducted||0)-(shipMap[p.key]||0));if(!(ret>0))return;d.stock[p.key]=(d.stock[p.key]||0)+ret;d.log.unshift({ts,user,key:p.key,name:p.name||partName(d,p.key),delta:ret,kind:'Отмена #'+o.id})})}
  o.status='cancelled';o.cancelledAt=ts;o.cancelledBy=user;return o}
 function reservedMap(d){const r={};(d.orders||[]).forEach(o=>{if(!isOpenOrder(o)||!isReserveOrder(o))return;
@@ -648,7 +680,7 @@ function adjust(d,key,val,mode,user,note){const old=d.stock[key]||0,nv=mode==='s
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:(mode==='set'?'Корректировка':'Приход')+(note?': '+note:'')})}
 function antennaPlan(d,typeId,dbi,conn,n){n=+n||0;const vb=d.vbom||{};const t=(d.types||[]).find(x=>x.id===typeId);
  const rows=[];const add=(key,q)=>{q=r3(q);if(q>0)rows.push({key,qty:q})};
- add(typeId+'|'+dbi+'|horn',(vb.horn?.qty??1)*n);
+ add(typeId+'|'+liveHornDbi(d,typeId,dbi)+'|horn',(vb.horn?.qty??1)*n);
  add(typeId+'|'+conn+'|cup',(vb.cup?.qty??1)*n);
  if(t)(t.parts||[]).forEach(p=>add(typeId+'|'+p.id,(+p.qty||0)*n));
  (d.shared||[]).forEach(p=>add(p.id,sharedQty(p,conn,typeId,d)*n));
@@ -752,14 +784,14 @@ async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n|
 function logout(){FB.logout()}
 function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
 function migCompact(){let h='';const adm=me().admin;
- if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 14: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
+ if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 15: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
  if(adm){const r=xlsxImportRank();
   if(r<1)h+=`<div class="home-alert mig" id="xlsxImportBanner">Импорт таблиц 29.11.2026: <button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div>`;
   else if(r===1)h+=`<div class="home-alert mig" id="xlsxImport30Banner">Обновление таблиц 30.11.2026: <button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить 30.11</button></div>`;
   else if(r===2)h+=`<div class="home-alert mig" id="xlsxImport1208Banner">Обновление таблиц 08.12.2026: <button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Применить 08.12</button></div>`}
  return h}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 14</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Разъёмы теперь ведутся по названиям из таблицы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». По умолчанию 5-6 → «Разъём 5-6», 8-9 → «Разъём 8-9», 3-4, 4-5, 6-7, 7-8 и 10-12 → «Разъём 6-8»; количество = число разъёмов антенны. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) скрываются, их остатки сохраняются и не переносятся в новые разъёмы. Новые разъёмы начинаются с 0 — остатки выставляются в «Сверка с таблицей 01.01». Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 15</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Рупор 3-4 ГГц становится одним рупором без дБи, как 10-12; прежние варианты 3-4 скрываются. После обновления откройте «Сверка с таблицей 01.01» и нажмите «Выставить все из таблицы»: стаканы, рупоры и части рупоров, которых нет в таблице, будут обнулены. Разъёмы теперь ведутся по названиям из таблицы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». По умолчанию 5-6 → «Разъём 5-6», 8-9 → «Разъём 8-9», 3-4, 4-5, 6-7, 7-8 и 10-12 → «Разъём 6-8»; количество = число разъёмов антенны. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) скрываются, их остатки сохраняются и не переносятся в новые разъёмы. Новые разъёмы начинаются с 0 — остатки выставляются в «Сверка с таблицей 01.01». Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;

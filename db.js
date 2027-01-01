@@ -123,7 +123,7 @@ W.FB={err,email,
    const cfg=cs.data(),s=ss.data(),stock={...(s.stock||{})};
    const d={...cfg,types:cfg.types||[],shared:cfg.shared||[],stock};
    if((+cfg.schema||0)<12||needsMig(d))throw Error('Сначала обновите схему склада');
-   const all=[...RECON_20270101.items,...RECON_20270101.optional],seen=new Set(),logs=[];
+   const all=[...RECON_20270101.items,...RECON_20270101.optional,...rjAbsentItems(d)],seen=new Set(),logs=[];
    changes.forEach(c=>{
     const x=all.find(x=>x.key===c.key);
     if(!x||seen.has(c.key))throw Error('Неизвестная или повторяющаяся позиция сверки');
@@ -133,7 +133,7 @@ W.FB={err,email,
     if(old===x.value)return;
     if(old!==+c.before)throw Error('Остаток «'+partName(d,x.key)+'» изменился после предпросмотра (сейчас '+old+'). Ничего не записано; проверьте новый предпросмотр.');
     stock[x.key]=x.value;
-    logs.push({ts,user:user.login||user.name||U,uid,key:x.key,name:partName(d,x.key),delta:r3(x.value-old),before:old,after:x.value,kind:RJ_LABEL});
+    logs.push({ts,user:user.login||user.name||U,uid,key:x.key,name:rjDisplayName(d,x),delta:r3(x.value-old),before:old,after:x.value,kind:x.absent?RJ_LABEL+' — нет в таблице, обнулено':RJ_LABEL,...(x.absent?{absent:true}:{})});
    });
    if(logs.length){tx.update(R.stock,{stock});logs.forEach(l=>tx.set(F.doc(F.collection(db,'log')),l))}
    return logs.length;

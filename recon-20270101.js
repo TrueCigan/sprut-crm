@@ -92,13 +92,13 @@ const RECON_20270101={
    "blank": false
   },
   {
-   "key": "3-4|18|horn",
+   "key": "3-4|nd|horn",
    "value": 4,
    "unit": "шт",
    "cell": "C11",
    "source": "4",
    "blank": false,
-   "flag": "в таблице «3.5-4.5 (2)» = диапазон 3-4; дБи не указан в таблице, принято 18"
+   "flag": "в таблице «3.5-4.5 (2)» = диапазон 3-4; один рупор без дБи"
   },
   {
    "key": "5-6|14|horn",
@@ -316,8 +316,21 @@ window.RECON_20270101=RECON_20270101;
 
 const RJ_LABEL='Сверка с таблицей 01.01';
 let rjPreview=null,rjBusy=false;
+function rjAbsentItems(d){
+ // The 01.01 sheet is the whole stock. Every cup, finished horn and horn part
+ // that is not listed there must be zero. Other stock (connectors, paint, ...) is untouched.
+ if(!d)return[];
+ const listed=new Set([...RECON_20270101.items,...(RECON_20270101.optional||[])].map(x=>x.key));
+ const keys=[...new Set([...allKeys(d),...Object.keys(d.stock||{})])];
+ return keys.filter(k=>{if(listed.has(k))return false;const p=String(k).split('|');
+  return (p.length===3&&['horn','blank','cup'].includes(p[2]))||(p.length===4&&p[3]==='cup')})
+  .map(k=>({key:k,value:0,unit:'шт',cell:'',source:'нет в таблице',blank:false,absent:true,
+   flag:archived34(d,k)?'старый вариант 3-4 в архиве; нет в таблице — обнуляется':'нет в таблице — обнуляется'}));
+}
+function rjDisplayName(d,x){const n=partName(d,x.key);return archived34(d,x.key)?n+' (архив)':n}
 function rjProblem(d,x){
  if(!d||!d.types)return 'Нет данных склада';
+ if(x.absent)return '';
  const p=x.key.split('|'),f=findPart(d,x.key);
  if(p.length===3){
   const t=(d.types||[]).find(t=>t.id===p[0]);
@@ -337,8 +350,8 @@ function rjProblem(d,x){
  return '';
 }
 function rjRows(optional=false){
- const list=optional?RECON_20270101.optional:RECON_20270101.items;
- return list.map(x=>{const app=+(D.stock[x.key]||0);return{...x,name:partName(D,x.key),app,diff:app!==x.value,problem:rjProblem(D,x)}});
+ const list=optional?RECON_20270101.optional:[...RECON_20270101.items,...rjAbsentItems(D).filter(x=>+(D.stock[x.key]||0)!==0)];
+ return list.map(x=>{const app=+(D.stock[x.key]||0);return{...x,name:rjDisplayName(D,x),app,diff:app!==x.value,problem:rjProblem(D,x)}});
 }
 function rjHome(){
  if(!U||!D||!me().admin||typeof RECON_20270101==='undefined')return'';
@@ -363,16 +376,17 @@ function rjTable(rows,preview=false){
 function rjCard(){
  if(!U||!D||!me().admin||typeof RECON_20270101==='undefined')return'';
  const rows=rjRows(),diff=rows.filter(r=>r.diff&&!r.problem),mig=needsMig(D);
- const preview=rjPreview?`<div id="recon0101Preview" class="rj-preview"><h3>Предпросмотр: изменятся ${rjPreview.length} поз.</h3><p class="small">Остатки будут заменены на значения из таблицы, а не увеличены. Заказы и резервы не изменятся.</p>${rjTable(rjPreview,true)}<div class="line"><button id="recon0101Confirm" class="p" onclick="rjConfirm()" ${rjBusy?'disabled':''}>${rjBusy?'Сохраняю…':'Подтвердить'}</button><button id="recon0101Cancel" onclick="rjCancel()" ${rjBusy?'disabled':''}>Отмена</button></div></div>`:'';
+ const pz=rjPreview?rjPreview.filter(r=>r.absent):[],pm=rjPreview?rjPreview.filter(r=>!r.absent):[];
+ const preview=rjPreview?`<div id="recon0101Preview" class="rj-preview"><h3>Предпросмотр: изменятся ${rjPreview.length} поз.</h3><p class="small">Остатки будут заменены на значения из таблицы, а не увеличены. Заказы и резервы не изменятся.</p>${pm.length?rjTable(pm,true):''}${pz.length?`<div id="recon0101PreviewZero"><h3>Обнулятся — нет в таблице (${pz.length} поз.)</h3>${rjTable(pz,true)}</div>`:''}<div class="line"><button id="recon0101Confirm" class="p" onclick="rjConfirm()" ${rjBusy?'disabled':''}>${rjBusy?'Сохраняю…':'Подтвердить'}</button><button id="recon0101Cancel" onclick="rjCancel()" ${rjBusy?'disabled':''}>Отмена</button></div></div>`:'';
  const skipped=RECON_20270101.skipped;
  return`<div class="card" id="recon-0101"><h2>${RJ_LABEL}</h2>
  <p class="small">Остатки на 01.01.2027. Склад не меняется, пока вы не подтвердите запись. Заказы, резервы и сварка не затрагиваются.</p>
- <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы из таблицы: «Роз'єм 5-6» → «Разъём 5-6» (263), «Роз'єм 6-8» → «Разъём 6-8» (290), «Роз'єм 8-9» → «Разъём 8-9» (194); все три входят в «Выставить все из таблицы». «3.5-4.5» = диапазон 3-4; у рупора 3.5-4.5 дБи в таблице не указан, принято 18.</p>
+ <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы из таблицы: «Роз'єм 5-6» → «Разъём 5-6» (263), «Роз'єм 6-8» → «Разъём 6-8» (290), «Роз'єм 8-9» → «Разъём 8-9» (194); все три входят в «Выставить все из таблицы». «3.5-4.5» = диапазон 3-4; у рупоров 3-4 и 10-12 нет вариантов дБи. Таблица — это весь склад: все стаканы, готовые рупоры и части рупоров, которых нет в таблице, будут установлены в 0. Разъёмы, краска, грунт и остальные общие детали автоматически не обнуляются.</p>
  ${mig?'<div class="msg w">Сначала обновите схему склада.</div>':''}
  ${preview||`<button id="recon0101All" class="p btn-w rj-all" onclick="rjShow()" ${!diff.length||rjBusy||mig?'disabled':''}>Выставить все из таблицы</button>`}
  <h3>${diff.length?'Расхождений: '+diff.length+' из '+rows.length:'Все доступные позиции совпадают с таблицей'}</h3>
  ${rjTable(rows)}
- <details id="recon0101Skipped"><summary>Не сверялись и не изменятся (${skipped.length})</summary><ul class="small">${skipped.map(x=>`<li>${esc(x.cell)} · ${esc(x.label)}: ${esc(x.value)} — ${esc(x.reason)}</li>`).join('')}</ul><p class="small">В таблице нет данных о частях рупоров, винтах, лентах P60 и P320, сетке и других позициях. Они остаются без изменений.</p></details></div>`;
+ <details id="recon0101Skipped"><summary>Не сверялись и не изменятся (${skipped.length})</summary><ul class="small">${skipped.map(x=>`<li>${esc(x.cell)} · ${esc(x.label)}: ${esc(x.value)} — ${esc(x.reason)}</li>`).join('')}</ul><p class="small">Частей рупоров в таблице нет, поэтому их остатки обнуляются. Винты, ленты P60 и P320, сетка и другие общие детали остаются без изменений.</p></details></div>`;
 }
 function rjShow(key){
  if(!U||!D||!me().admin||rjBusy)return;
