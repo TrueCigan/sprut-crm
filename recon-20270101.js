@@ -2,6 +2,15 @@
 const RECON_20270101={
  "items": [
   {
+   "key": "3-4|2|cup",
+   "value": 5,
+   "unit": "шт",
+   "cell": "C5",
+   "source": "5",
+   "blank": false,
+   "flag": "в таблице «3.5-4.5 (2)» = диапазон 3-4"
+  },
+  {
    "key": "5-6|1|cup",
    "value": 0,
    "unit": "шт",
@@ -16,6 +25,15 @@ const RECON_20270101={
    "cell": "E5",
    "source": "=90-50",
    "blank": false
+  },
+  {
+   "key": "5-6|VTX|cup",
+   "value": 103,
+   "unit": "шт",
+   "cell": "F5",
+   "source": "103",
+   "blank": false,
+   "flag": "в таблице «5-6-VTX»"
   },
   {
    "key": "6-7|1|cup",
@@ -74,6 +92,15 @@ const RECON_20270101={
    "blank": false
   },
   {
+   "key": "3-4|18|horn",
+   "value": 4,
+   "unit": "шт",
+   "cell": "C11",
+   "source": "4",
+   "blank": false,
+   "flag": "в таблице «3.5-4.5 (2)» = диапазон 3-4; дБи не указан в таблице, принято 18"
+  },
+  {
    "key": "5-6|14|horn",
    "value": 30,
    "unit": "шт",
@@ -88,6 +115,15 @@ const RECON_20270101={
    "cell": "E11",
    "source": "=249-80-50",
    "blank": false
+  },
+  {
+   "key": "5-6|19.5|horn",
+   "value": 113,
+   "unit": "шт",
+   "cell": "F11",
+   "source": "=7+106",
+   "blank": false,
+   "flag": "в таблице «5-6-19,5»"
   },
   {
    "key": "5-6|18|horn",
@@ -184,39 +220,19 @@ const RECON_20270101={
    "cell": "Z5",
    "source": "36; единица в таблице не указана",
    "blank": false
+  },
+  {
+   "key": "10-12|nd|horn",
+   "value": 10,
+   "unit": "шт",
+   "cell": "P11",
+   "source": "10",
+   "blank": false,
+   "flag": "в таблице «10-12 (2)», рупор 10-12 без дБи",
+   "alt": "10-12"
   }
  ],
  "skipped": [
-  {
-   "cell": "C5",
-   "label": "Стакан 3.5-4.5 (2)",
-   "value": 5,
-   "reason": "диапазона 3.5-4.5 нет в CRM (это не 3-4 и не 4-5)"
-  },
-  {
-   "cell": "F5",
-   "label": "Стакан 5-6-VTX",
-   "value": 103,
-   "reason": "в CRM нет отдельной позиции 5-6-VTX"
-  },
-  {
-   "cell": "C11",
-   "label": "Рупор 3.5-4.5 (2)",
-   "value": 4,
-   "reason": "диапазона 3.5-4.5 нет в CRM (это не 3-4 и не 4-5)"
-  },
-  {
-   "cell": "F11",
-   "label": "Рупор 5-6-19,5",
-   "value": 113,
-   "reason": "в CRM нет рупора 5-6 с усилением 19,5 дБи"
-  },
-  {
-   "cell": "P11",
-   "label": "Рупор 10-12 (2)",
-   "value": 10,
-   "reason": "заголовок не указывает усиление рупора в дБи"
-  },
   {
    "cell": "R4",
    "label": "Ячейка без подписи",
@@ -300,8 +316,14 @@ function rjProblem(d,x){
  if(p.length===3){
   const t=(d.types||[]).find(t=>t.id===p[0]);
   if(!t)return 'Нет такого диапазона в приложении';
-  const list=p[2]==='cup'?(t.conns||DEFAULT_CONNS):(t.dbis||DEFAULT_DBIS);
-  if(!list.map(Number).includes(+p[1]))return 'Нет такого варианта в приложении';
+  if(p[2]==='cup'){
+   if(p[1]==='VTX'){if(p[0]!=='5-6'||d.stock[x.key]==null)return 'Стакан 5-6 VTX ещё не добавлен — обновите схему склада'}
+   else if(!(t.conns||DEFAULT_CONNS).map(Number).includes(+p[1]))return 'Нет такого варианта в приложении';
+  }else{
+   const list=(t.dbis||DEFAULT_DBIS).map(String);
+   if(p[1]==='nd'){if(!list.includes('nd'))return 'У рупоров 10-12 остались варианты дБи — позиция без дБи не заведена'}
+   else if(!list.includes(String(+p[1])))return 'Нет такого варианта в приложении';
+  }
  }
  if(!f.p)return 'Нет такой позиции в приложении';
  if(f.p.unit!==x.unit)return 'Другая единица измерения: '+(f.p.unit||'не указана');
@@ -326,6 +348,7 @@ function rjTable(rows,preview=false){
  return`<table class="rj-table"><thead><tr><th>Позиция</th><th>В приложении</th><th>В таблице</th>${preview?'<th>Изменение</th>':'<th></th>'}</tr></thead><tbody>${rows.map(r=>{
   const notes=[];
   if(r.blank)notes.push('пустая ячейка; итог в таблице 0');
+  if(r.flag)notes.push(r.flag);
   else if(r.key==='cma15'||r.key==='cma12')notes.push(r.source);
   if(r.problem)notes.push(r.problem+' — не записывается');
   if(res[r.key]>0)notes.push('обещано в заказах: '+res[r.key]+' '+r.unit+(res[r.key]>r.value?' — нового остатка меньше резерва':''));
@@ -341,7 +364,7 @@ function rjCard(){
  const skipped=RECON_20270101.skipped;
  return`<div class="card" id="recon-0101"><h2>${RJ_LABEL}</h2>
  <p class="small">Остатки на 01.01.2027. Склад не меняется, пока вы не подтвердите запись. Заказы, резервы и сварка не затрагиваются.</p>
- <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы 5-6 и 8-9 сложены в CMA 15.</p>
+ <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы 5-6 и 8-9 сложены в CMA 15. «3.5-4.5» = диапазон 3-4; у рупора 3.5-4.5 дБи в таблице не указан, принято 18.</p>
  ${mig?'<div class="msg w">Сначала обновите схему склада.</div>':''}
  ${preview||`<button id="recon0101All" class="p btn-w rj-all" onclick="rjShow()" ${!diff.length||rjBusy||mig?'disabled':''}>Выставить все из таблицы</button>`}
  <h3>${diff.length?'Расхождений: '+diff.length+' из '+rows.length:'Все доступные позиции совпадают с таблицей'}</h3>

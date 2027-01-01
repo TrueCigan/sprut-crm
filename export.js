@@ -14,15 +14,17 @@ function invRows(d){const st=k=>{const v=d.stock[k]||0;return v<=0?'Нет':v<=(
  for(const t of types){const rows=[];
   [...(t.parts||[])].sort((a,b)=>collE.compare(a.name,b.name)).forEach(p=>rows.push(row(t.name,p.name+' (весь '+t.name+')',t.id+'|'+p.id,p.unit)));
   const cb=(d.vbom||{}).cup||{name:'Стакан',unit:'шт'};
-  [...(t.conns||[])].sort((a,b)=>a-b).forEach(c=>{const ck=t.id+'|'+c+'|cup';
-   rows.push(row(t.name+' · стаканы',cb.name+' · '+c+' разъём. (весь '+t.name+')',ck,cb.unit))});
-  [...(t.dbis||[])].sort((a,b)=>a-b).forEach(dbi=>{
+  const cupsE=[...(t.conns||[])].sort((a,b)=>a-b);if(t.id==='5-6')cupsE.push('VTX');
+  cupsE.forEach(c=>{const ck=t.id+'|'+c+'|cup';
+   rows.push(c==='VTX'?row(t.name+' · стаканы','Стакан '+String(t.name).replace(/\s*ГГц\s*/,'')+' VTX (только склад)',ck,cb.unit):row(t.name+' · стаканы',cb.name+' · '+c+' разъём. (весь '+t.name+')',ck,cb.unit))});
+  [...(t.dbis||[])].sort((a,b)=>(String(a)==='nd'?0:+a)-(String(b)==='nd'?0:+b)).forEach(dbi=>{
+   const nd=String(dbi)==='nd',sec=nd?t.name:t.name+' · '+dbi+' дБи',ds=nd?'':' · '+dbi+' дБи';
    const hk=t.id+'|'+dbi+'|horn';const hb={name:'Готовый рупор',unit:((d.vbom||{}).horn||{}).unit||'шт'};
-   rows.push(row(t.name+' · '+dbi+' дБи',hb.name+' · '+dbi+' дБи',hk,hb.unit));
+   rows.push(row(sec,hb.name+ds,hk,hb.unit));
    const bk=t.id+'|'+dbi+'|blank';const bb={name:'Части рупора',unit:((d.vbom||{}).blank||{}).unit||'шт'};
-   rows.push(row(t.name+' · '+dbi+' дБи',bb.name+' · '+dbi+' дБи',bk,bb.unit));
+   rows.push(row(sec,bb.name+ds,bk,bb.unit));
    const exp=(d.expected||{})[(t.id+'|'+dbi)]||0;
-   if(exp>0)rows.push({sec:t.name+' · '+dbi+' дБи',name:'Ожидается от поставщика · '+dbi+' дБи',qty:exp,unit:bb.unit,thr:0,status:'OK'})});
+   if(exp>0)rows.push({sec,name:'Ожидается от поставщика'+ds,qty:exp,unit:bb.unit,thr:0,status:'OK'})});
   sections.push({title:'Антенна '+t.name,rows})}
  if(typeof blankItems==='function'){const items=blankItems(d);if(items.length){
   const rows=items.map(it=>({sec:'Части рупора',name:it.label+(it.expected?' · ожидается '+it.expected:''),qty:it.stock,unit:'шт',thr:(d.thr||{})[it.key]||0,status:it.stock>0?'OK':'Нет'}));
@@ -37,7 +39,7 @@ function invRows(d){const st=k=>{const v=d.stock[k]||0;return v<=0?'Нет':v<=(
   if(pipeRows.length)sections.push({title:'Сварка',rows:pipeRows});
   const rows=[];
   codes.forEach(c=>partners.forEach(pr=>{
-   const w=(d.welding||[]).find(x=>x.partnerId===pr._id&&(x.code===c.code||(x.typeId===c.typeId&&+x.dbi===+c.dbi)))||{received:0,returned:0};
+   const w=(d.welding||[]).find(x=>x.partnerId===pr._id&&(x.code===c.code||(x.typeId===c.typeId&&String(x.dbi)===String(c.dbi))))||{received:0,returned:0};
    const rem=Math.max(0,(+w.received||0)-(+w.returned||0));
    if(!(+w.received||+w.returned||rem))return;
    rows.push({sec:pr.name,name:(c.label||c.code)+' · отправили '+(w.received||0)+' / вернули '+(w.returned||0),qty:rem,unit:'рупор',thr:0,status:rem>0?'Мало':'OK'})}));

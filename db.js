@@ -510,6 +510,8 @@ W.FB={err,email,
   const cfg=cfgSnap.data()||{};const st=stSnap.data()||{stock:{},next:1};
   const d={types:JSON.parse(JSON.stringify(cfg.types||[])),shared:JSON.parse(JSON.stringify(cfg.shared||[])),thr:JSON.parse(JSON.stringify(cfg.thr||{})),vbom:cfg.vbom?JSON.parse(JSON.stringify(cfg.vbom)):null,schema:cfg.schema||0,stock:JSON.parse(JSON.stringify(st.stock||{})),expected:JSON.parse(JSON.stringify(st.expected||{})),orders:[],log:[],users:[],weldingSeeded:!!cfg.weldingSeeded};
   migrate(d);
+  try{const oq=await F.getDocs(F.collection(db,'orders'));d.orders=oq.docs.map(x=>({...x.data(),_id:x.id}))}catch(e){d.orders=null}
+  try{const wq=await F.getDocs(F.collection(db,'welding'));d.welding=wq.docs.map(x=>({...x.data(),_id:x.id}))}catch(e){d.welding=null}
   const {notes}=runMigrations(d);
   const batch=F.writeBatch(db);
   const mergeNotes=await migrateWeldingDocs(batch);
