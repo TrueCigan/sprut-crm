@@ -135,6 +135,8 @@ table.data tr.is-open td{background:var(--soft)}
 .selsub{font-weight:800;color:var(--mut)}
 table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:14px}table.antplan th,table.antplan td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-weight:700}table.antplan tr.short td{color:var(--bad)}
 @media(max-width:1023px){.shell>main{width:100%;min-width:0}.shell>main .msg{overflow-wrap:anywhere}}
+#recon-0101{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}.rj-table{width:100%;table-layout:fixed;font-size:13px}.rj-table th,.rj-table td{padding:8px 4px;overflow-wrap:anywhere}.rj-table th:first-child{width:36%}.rj-table th:last-child{width:22%}.rj-table button{padding:4px;min-height:40px;width:100%;font-size:12px;font-weight:700}.rj-all{min-height:64px;font-size:19px;margin:12px 0;white-space:normal}.rj-preview{border:2px solid var(--ink);border-radius:12px;padding:10px;margin:12px 0;scroll-margin-top:80px}.rj-preview .line{margin-top:10px}#recon-0101 summary{cursor:pointer;font-weight:700;margin-top:14px}#recon-0101 ul{padding-left:20px}#recon0101Home{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.rj-table,.rj-table tbody{display:block;width:100%}.rj-table thead{display:none}.rj-table tr{display:grid;grid-template-columns:1fr 1fr 1.15fr;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;gap:2px 4px}.rj-table td{display:block;border:0;padding:2px 0;overflow-wrap:normal;font-size:14px;min-width:0}.rj-table td:first-child{grid-column:1/-1;font-weight:650;overflow-wrap:anywhere}.rj-table td:nth-child(2)::before{content:"В приложении";display:block;font-size:11px;color:var(--mut);font-weight:500}.rj-table td:nth-child(3)::before{content:"В таблице";display:block;font-size:11px;color:var(--mut);font-weight:500}.rj-preview .rj-table td:nth-child(4)::before{content:"Изменение";display:block;font-size:11px;color:var(--mut)}.rj-table button{font-size:13px;white-space:nowrap}.rj-preview{padding:8px}}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -801,7 +803,7 @@ function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible(
  if(!low&&!buys)return'';
  const parts=[];if(low)parts.push('Мало на складе: '+low+' позиц.');if(buys)parts.push('Докупить по заказам: '+buys+' позиц.');
  return`<button class="home-alert" id="homeAlert" onclick="go('inv')">${esc(parts.join(' · '))} ›</button>`}
-function picHomeView(){return`${homeAlertLine()}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
+function picHomeView(){return`${homeAlertLine()}${typeof rjHome==='function'?rjHome():''}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
 function backBtn(){return`<button class="backbtn" id="backBtn" onclick="goBack()">← Назад</button>`}
 function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
  let sub='';
@@ -1078,7 +1080,7 @@ function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажи
  let id='belt_'+raw.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(id==='belt_'||(D.shared||[]).some(p=>p.id===id))id='belt_'+Date.now().toString(36);
  D.shared.push({id,name,unit:(belts()[0]||{}).unit||'шт',qty:0});D.stock[id]=D.stock[id]||0;if(D.thr[id]==null)D.thr[id]=0;
  saveCfg();ok('Тип ленты добавлен');render()}
-function setView(){const body=clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+function setView(){const body=(typeof rjCard==='function'?rjCard():'')+clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
@@ -1255,5 +1257,6 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 <script src="xlsx-import-20261129.js" charset="utf-8"></script>
 <script src="xlsx-import-20261130.js" charset="utf-8"></script>
 <script src="xlsx-import-20261208.js" charset="utf-8"></script>
+<script src="recon-20270101.js" charset="utf-8"></script>
 <script src="export.js" charset="utf-8"></script>
 <script type="module" src="db.js"></script></body></html>

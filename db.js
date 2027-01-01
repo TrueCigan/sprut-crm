@@ -110,6 +110,36 @@ async function migrateWeldingDocs(batch){
   return notes;
 }
 W.FB={err,email,
+ async reconcile0101(changes){
+  if(!ME||!me().admin)throw Error('Только администратор');
+  if(!auth.currentUser)throw Error('Требуется вход');
+  const uid=auth.currentUser.uid,ts=new Date().toISOString();
+  if(!Array.isArray(changes)||!changes.length)return 0;
+  return withTimeout(F.runTransaction(db,async tx=>{
+   const us=await tx.get(F.doc(db,'users',uid)),cs=await tx.get(R.cfg),ss=await tx.get(R.stock);
+   const user=us.data();
+   if(!user||!user.admin||user.active===false)throw Error('Только администратор');
+   if(!cs.exists()||!ss.exists())throw Error('Нет данных склада');
+   const cfg=cs.data(),s=ss.data(),stock={...(s.stock||{})};
+   const d={...cfg,types:cfg.types||[],shared:cfg.shared||[],stock};
+   if((+cfg.schema||0)<12||needsMig(d))throw Error('Сначала обновите схему склада');
+   const all=[...RECON_20270101.items,...RECON_20270101.optional],seen=new Set(),logs=[];
+   changes.forEach(c=>{
+    const x=all.find(x=>x.key===c.key);
+    if(!x||seen.has(c.key))throw Error('Неизвестная или повторяющаяся позиция сверки');
+    seen.add(c.key);
+    const problem=rjProblem(d,x);if(problem)throw Error(partName(d,x.key)+': '+problem);
+    const old=+(stock[x.key]||0);
+    if(old===x.value)return;
+    if(old!==+c.before)throw Error('Остаток «'+partName(d,x.key)+'» изменился после предпросмотра (сейчас '+old+'). Ничего не записано; проверьте новый предпросмотр.');
+    stock[x.key]=x.value;
+    logs.push({ts,user:user.login||user.name||U,uid,key:x.key,name:partName(d,x.key),delta:r3(x.value-old),before:old,after:x.value,kind:RJ_LABEL});
+   });
+   if(logs.length){tx.update(R.stock,{stock});logs.forEach(l=>tx.set(F.doc(F.collection(db,'log')),l))}
+   return logs.length;
+  }));
+ },
+
  async login(l,p){await signInWithEmailAndPassword(auth,email(l),p)},
  logout(){unsub();return signOut(auth)},
  async bootstrap(l,p){await checkBoot();if(BOOT)throw Error('Администратор уже создан — войдите');BOOTING=true;try{const c=await createUserWithEmailAndPassword(auth,email(l),p);
