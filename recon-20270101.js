@@ -198,11 +198,27 @@ const RECON_20270101={
    "blank": false
   },
   {
-   "key": "cma15",
-   "value": 457,
+   "key": "conn_56",
+   "value": 263,
    "unit": "шт",
-   "cell": "AA5+AC5",
-   "source": "263 (5-6) + 194 (8-9)",
+   "cell": "AA5",
+   "source": "«Роз'єм 5-6» = 263",
+   "blank": false
+  },
+  {
+   "key": "conn_68",
+   "value": 290,
+   "unit": "шт",
+   "cell": "AB5",
+   "source": "«Роз'єм 6-8» = 290",
+   "blank": false
+  },
+  {
+   "key": "conn_89",
+   "value": 194,
+   "unit": "шт",
+   "cell": "AC5",
+   "source": "«Роз'єм 8-9» = 194",
    "blank": false
   },
   {
@@ -294,17 +310,7 @@ const RECON_20270101={
    "reason": "личный блок, не склад компании"
   }
  ],
- "optional": [
-  {
-   "key": "cma12",
-   "value": 290,
-   "unit": "шт",
-   "cell": "AB5",
-   "source": "«Роз'єм 6-8» = 290",
-   "blank": false,
-   "optional": true
-  }
- ]
+ "optional": []
 };
 window.RECON_20270101=RECON_20270101;
 
@@ -327,10 +333,7 @@ function rjProblem(d,x){
  }
  if(!f.p)return 'Нет такой позиции в приложении';
  if(f.p.unit!==x.unit)return 'Другая единица измерения: '+(f.p.unit||'не указана');
- if((x.key==='cma15'||x.key==='cma12')){
-  const ranges=x.key==='cma15'?['5-6','8-9']:['6-7','7-8'];
-  if(ranges.some(r=>cmaPartFor(r,d)!==x.key))return 'Изменилась привязка разъёмов к диапазонам';
- }
+ if(CONN_IDS_V14.includes(x.key)&&f.p.archived)return 'Позиция в архиве';
  return '';
 }
 function rjRows(optional=false){
@@ -349,7 +352,7 @@ function rjTable(rows,preview=false){
   const notes=[];
   if(r.blank)notes.push('пустая ячейка; итог в таблице 0');
   if(r.flag)notes.push(r.flag);
-  else if(r.key==='cma15'||r.key==='cma12')notes.push(r.source);
+  else if(CONN_IDS_V14.includes(r.key))notes.push(r.source);
   if(r.problem)notes.push(r.problem+' — не записывается');
   if(res[r.key]>0)notes.push('обещано в заказах: '+res[r.key]+' '+r.unit+(res[r.key]>r.value?' — нового остатка меньше резерва':''));
   const delta=r3(r.value-r.app);
@@ -364,14 +367,11 @@ function rjCard(){
  const skipped=RECON_20270101.skipped;
  return`<div class="card" id="recon-0101"><h2>${RJ_LABEL}</h2>
  <p class="small">Остатки на 01.01.2027. Склад не меняется, пока вы не подтвердите запись. Заказы, резервы и сварка не затрагиваются.</p>
- <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы 5-6 и 8-9 сложены в CMA 15. «3.5-4.5» = диапазон 3-4; у рупора 3.5-4.5 дБи в таблице не указан, принято 18.</p>
+ <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы из таблицы: «Роз'єм 5-6» → «Разъём 5-6» (263), «Роз'єм 6-8» → «Разъём 6-8» (290), «Роз'єм 8-9» → «Разъём 8-9» (194); все три входят в «Выставить все из таблицы». «3.5-4.5» = диапазон 3-4; у рупора 3.5-4.5 дБи в таблице не указан, принято 18.</p>
  ${mig?'<div class="msg w">Сначала обновите схему склада.</div>':''}
  ${preview||`<button id="recon0101All" class="p btn-w rj-all" onclick="rjShow()" ${!diff.length||rjBusy||mig?'disabled':''}>Выставить все из таблицы</button>`}
  <h3>${diff.length?'Расхождений: '+diff.length+' из '+rows.length:'Все доступные позиции совпадают с таблицей'}</h3>
  ${rjTable(rows)}
- <h3>Только отдельное подтверждение</h3>
- <p class="small">В таблице указаны разъёмы только для «6-8» — 290 шт. В приложении CMA 11.5 общий для 3-4, 4-5, 6-7, 7-8 и 10-12. Поэтому эта позиция не входит в «Выставить все из таблицы». Выставляйте 290, только если это весь остаток CMA 11.5.</p>
- ${rjTable(rjRows(true))}
  <details id="recon0101Skipped"><summary>Не сверялись и не изменятся (${skipped.length})</summary><ul class="small">${skipped.map(x=>`<li>${esc(x.cell)} · ${esc(x.label)}: ${esc(x.value)} — ${esc(x.reason)}</li>`).join('')}</ul><p class="small">В таблице нет данных о частях рупоров, винтах, лентах P60 и P320, сетке и других позициях. Они остаются без изменений.</p></details></div>`;
 }
 function rjShow(key){
