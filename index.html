@@ -131,10 +131,13 @@ table.data tr.is-open td{background:var(--soft)}
  .piccap{font-size:18px;padding:1px 2px 3px}
  .home-alert{min-height:20px;font-size:12px}}
 .selname-action{font-size:clamp(22px,5.6vw,32px);overflow-wrap:anywhere}.selname-action+ .selstock{margin-top:6px}
+.chipsub{display:block;font-size:13px;font-weight:650;color:var(--mut);margin-top:6px;line-height:1.25}.bigchip{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.selsub{font-weight:800;color:var(--mut)}
+table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:14px}table.antplan th,table.antplan td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-weight:700}table.antplan tr.short td{color:var(--bad)}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
-const TYPES=['3-4','4-5','5-6','6-7','7-8','8-9'];
+const TYPES=['3-4','4-5','5-6','6-7','7-8','8-9','10-12'];
 const DEFAULT_DBIS=[14,16,18,21],DEFAULT_CONNS=[1,2];
 const WELD_SHEET_GHZ=['5-6','6-7','7-8','8-9'];
 const WELD_SEED_PARTNERS=[{id:'roman',name:'Сварщик 1'},{id:'dmytro',name:'Сварщик 2'},{id:'ours',name:'Наша сварка'}];
@@ -149,19 +152,19 @@ const WELD_SEED_ROWS=[
 ];
 const coll=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
 const NEW_ITEMS_V11=[{id:'mesh',name:'Сетка',unit:'шт',qty:0},{id:'belt_p40',name:'Лента для шлифмашинки P40',unit:'шт',qty:0},{id:'belt_p60',name:'Лента для шлифмашинки P60',unit:'шт',qty:0},{id:'belt_p80',name:'Лента для шлифмашинки P80',unit:'шт',qty:0},{id:'belt_p120',name:'Лента для шлифмашинки P120',unit:'шт',qty:0}];
-function seed(){const stock={},thr={};const tv={'3-4':[40,20,20],'4-5':[30,15,3],'5-6':[6,10,10],'6-7':[24,12,12],'7-8':[0,4,4],'8-9':[18,9,9]};
+function seed(){const stock={},thr={};const tv={'10-12':[0,0,0],'3-4':[40,20,20],'4-5':[30,15,3],'5-6':[6,10,10],'6-7':[24,12,12],'7-8':[0,4,4],'8-9':[18,9,9]};
 TYPES.forEach(t=>{DEFAULT_DBIS.forEach(dbi=>{stock[t+'|'+dbi+'|horn']=dbi===14?tv[t][0]:0;thr[t+'|'+dbi+'|horn']=10;
  stock[t+'|'+dbi+'|blank']=0;thr[t+'|'+dbi+'|blank']=0});
  DEFAULT_CONNS.forEach(c=>{stock[t+'|'+c+'|cup']=c===1?tv[t][1]:0;thr[t+'|'+c+'|cup']=5})});
-Object.assign(stock,{mesh:0,belt_p40:0,belt_p60:0,belt_p80:0,belt_p120:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:3000,paint:800});
-Object.assign(thr,{m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:1000,paint:1000});
-return{schema:11,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
- shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50},...NEW_ITEMS_V11.map(x=>({...x}))],
+Object.assign(stock,{mesh:0,belt_p60:0,belt_p320:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:7.5,paint:2});
+Object.assign(thr,{m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:2.5,paint:2.5});
+return{schema:12,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+ shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:4},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:0},{id:'primer',name:'Грунт',unit:'бал.',qty:0.05},{id:'paint',name:'Краска',unit:'бал.',qty:0.1},...NEW_ITEMS_V11.filter(x=>x.id==='mesh'||x.id==='belt_p60').map(x=>({...x})),{id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
 d.users=(d.users||[]).map(u=>({login:u.login||u.name,name:u.name||u.login,pw:u.pw,admin:!!u.admin,disabled:!!u.disabled}));d.stock=d.stock||{};d.thr=d.thr||{};d.orders=d.orders||[];d.log=d.log||[];d.shared=d.shared||[];return d}
-function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<11)return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
+function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<12)return true;if(!d.types.some(t=>t.id==='10-12'))return true;if(!d.shared.some(p=>p.id==='belt_p320'))return true;if(d.shared.some(p=>['belt_p40','belt_p80','belt_p120','belt_p150'].includes(p.id)&&!(+d.stock[p.id]>0)))return true;if(['paint','primer'].some(id=>{const p=d.shared.find(x=>x.id===id);return p&&p.unit!=='бал.'&&/мл/i.test(p.unit||'мл')}))return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
@@ -267,6 +270,45 @@ function migrateV9(d){const notes=[];
  notes.push('Схема 9: новые заказы резервируют детали («обещано»), списание со склада — при отгрузке. Уже открытые заказы помечены как «уже списаны» (отгрузка их повторно не списывает). Отмена после частичной отгрузки снимает только остаток. Список «Докупить» считается по живым резервам.');
  d.schema=9;return{notes:[...new Set(notes)]}}
 function isBelt(p){return !!p&&/^belt_/.test(p.id)}
+const ML_PER_CAN=400;
+const r1=x=>Math.round((+x||0)*10)/10;
+const r3=x=>Math.round((+x||0)*1000)/1000;
+function fmtN(x){x=+x||0;return (Math.round(x*1000)/1000).toLocaleString('ru-RU',{maximumFractionDigits:3})}
+function migrateV12(d){const notes=[];const logs=[];
+ if(!d.schema||d.schema<11||!d.shared.some(p=>p.id==='mesh')||!d.shared.some(isBelt)){const r=migrateV11(d);notes.push(...r.notes)}
+ d.shared=d.shared||[];d.stock=d.stock||{};d.thr=d.thr||{};d.expected=d.expected||{};
+ const ts=new Date().toISOString();
+ if(!d.types.some(t=>t.id==='10-12')){
+  const src=d.types.find(t=>t.id==='8-9')||d.types[0]||{};
+  const t={id:'10-12',name:'10-12 ГГц',dbis:[...(src.dbis||DEFAULT_DBIS)],conns:[...(src.conns||DEFAULT_CONNS)],parts:[]};
+  d.types.push(t);
+  t.dbis.forEach(dbi=>{d.stock['10-12|'+dbi+'|horn']=0;d.thr['10-12|'+dbi+'|horn']=10;d.stock['10-12|'+dbi+'|blank']=0;d.thr['10-12|'+dbi+'|blank']=0});
+  t.conns.forEach(c=>{d.stock['10-12|'+c+'|cup']=0;d.thr['10-12|'+c+'|cup']=5});
+  notes.push('Схема 12: добавлен диапазон 10-12 ГГц — рупоры и части рупора '+t.dbis.join('/')+' дБи, стаканы на '+t.conns.join('/')+' разъём., остатки 0. Разъём: CMA 11.5.');
+ }
+ if(!d.shared.some(p=>p.id==='belt_p320')){d.shared.push({id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0});if(d.stock.belt_p320==null)d.stock.belt_p320=0;if(d.thr.belt_p320==null)d.thr.belt_p320=0;notes.push('Схема 12: добавлена «Лента для шлифмашинки P320».')}
+ if(!d.shared.some(p=>p.id==='belt_p60')){d.shared.push({id:'belt_p60',name:'Лента для шлифмашинки P60',unit:'шт',qty:0});if(d.stock.belt_p60==null)d.stock.belt_p60=0;if(d.thr.belt_p60==null)d.thr.belt_p60=0;notes.push('Схема 12: добавлена «Лента для шлифмашинки P60».')}
+ const removed=[],kept=[];
+ const obsolete=p=>!!p&&['belt_p40','belt_p80','belt_p120','belt_p150'].includes(p.id);
+ d.shared.filter(obsolete).forEach(p=>{const q=+d.stock[p.id]||0;if(q>0){p.hidden=true;kept.push(p.name+' ('+fmtN(q)+' '+(p.unit||'шт')+')')}else removed.push(p.name)});
+ if(removed.length){d.shared=d.shared.filter(p=>!(obsolete(p)&&!((+d.stock[p.id]||0)>0)));notes.push('Схема 12: убраны типы ленты с нулевым остатком: '+removed.join(', ')+'.')}
+ if(kept.length)notes.push('Схема 12: типы ленты с остатком оставлены, но скрыты из плиток: '+kept.join(', ')+'.');
+ const p60=d.shared.find(p=>p.id==='belt_p60');if(p60)notes.push('Схема 12: лента P60 остаётся, остаток '+fmtN(d.stock.belt_p60)+' '+(p60.unit||'шт')+'.');
+ ['paint','primer'].forEach(id=>{const p=d.shared.find(x=>x.id===id);if(!p)return;
+  const isMl=p.unit!=='бал.'&&/мл/i.test(p.unit||'мл');
+  if(isMl){const oldU=p.unit||'мл';const oS=+d.stock[id]||0,oT=+d.thr[id]||0,oQ=+p.qty||0,oE=d.expected[id];
+   p.unit='бал.';d.stock[id]=r1(oS/ML_PER_CAN);d.thr[id]=r1(oT/ML_PER_CAN);if(oE!=null)d.expected[id]=r1((+oE||0)/ML_PER_CAN);
+   const nq=id==='paint'?0.1:0.05;p.qty=nq;
+   notes.push('Схема 12: «'+p.name+'» теперь в баллонах (1 баллон = '+ML_PER_CAN+' мл): остаток '+fmtN(oS)+' '+oldU+' → '+fmtN(d.stock[id])+' бал., минимум '+fmtN(oT)+' '+oldU+' → '+fmtN(d.thr[id])+' бал.'+(oE!=null?', ожидается '+fmtN(oE)+' '+oldU+' → '+fmtN(d.expected[id])+' бал.':'')+', норма на антенну '+fmtN(oQ)+' '+oldU+' → '+fmtN(nq)+' бал.');
+   logs.push({ts,user:'система',key:id,name:p.name,delta:0,kind:'Пересчёт единиц: '+fmtN(oS)+' '+oldU+' → '+fmtN(d.stock[id])+' бал. (1 баллон = '+ML_PER_CAN+' мл)'});
+   d._cansConverted=[...(d._cansConverted||[]),id];
+  }else if(p.unit!=='бал.'){notes.push('Схема 12: «'+p.name+'» имеет единицу «'+p.unit+'» — не мл, пересчёт не выполнялся.')}
+ });
+ const m24=d.shared.find(p=>p.id==='m24');
+ if(m24&&+m24.qty!==4){const o=m24.qty;m24.qty=4;notes.push('Схема 12: винтов М24 на антенну — 4 (было '+fmtN(o)+').')}
+ const cap=d.shared.find(p=>p.id==='cap');
+ if(cap&&+cap.qty!==0){cap.qty=0;notes.push('Схема 12: заглушки больше не списываются на антенну (норма 0), остаток '+fmtN(d.stock.cap)+' сохранён в «Склад».')}
+ d.schema=12;return{notes:[...new Set(notes)],logs}}
 function migrateV11(d){const notes=[];
  if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
  d.shared=d.shared||[];d.stock=d.stock||{};d.thr=d.thr||{};
@@ -298,17 +340,18 @@ function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<9){const r=migrateV9(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<11||!d.shared.some(p=>p.id==='mesh')||!d.shared.some(isBelt)){const r=migrateV11(d);notes.push(...r.notes)}
+ if(needsMig(d)||!d.schema||d.schema<12){const r=migrateV12(d);notes.push(...r.notes);if(r.logs.length)d._migLog=[...(d._migLog||[]),...r.logs]}
  return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){const t=((d&&d.types)||(typeof D!=='undefined'&&D&&D.types)||[]).find(x=>x.id===typeId)||{id:typeId,name:String(typeId||'')};
  if(t.id==='5-6'||t.id==='8-9')return 'cma15';
  const g=ghz(t);if(g===5||g===8)return 'cma15';return 'cma12'}
 function sharedLocked(p){return !!p&&['cma','cap','cma12','cma15','cma20'].includes(p.id)}
-function sharedQty(p,conn,typeId,d){if(p.id==='cma')return 0;if(p.id==='cap')return +conn===1?1:0;
+function sharedQty(p,conn,typeId,d){if(p.id==='cma')return 0;if(p.id==='cap')return (+p.qty||0)>0&&+conn===1?(+p.qty||0):0;
  if(p.id==='cma20')return 0;
  if(p.id==='cma12'||p.id==='cma15')return cmaPartFor(typeId,d)===p.id?(+conn||0):0;
  return +p.qty||0}
-function sharedQtyHint(p){if(p.id==='cma')return 'не списывается (заменён на CMA 11.5/15)';if(p.id==='cap')return '1 при 1 разъёме, 0 при 2';
+function sharedQtyHint(p){if(p.id==='cma')return 'не списывается (заменён на CMA 11.5/15)';if(p.id==='cap')return (+p.qty||0)>0?'1 при 1 разъёме, 0 при 2':'не списывается (норма 0)';
  if(p.id==='cma20')return 'не списывается автоматически (остаток сохранён)';if(p.id==='cma15')return '=число разъёмов, 5-6 и 8-9 ГГц';
  if(p.id==='cma12')return '=число разъёмов, остальные диапазоны (3-4, 4-5, 6-7, 7-8 и др.)';return 'на 1 ант.: '+p.qty}
 function parseVariant(l){if(typeof l==='string'){const p=l.split('|');return{typeId:p[0],dbi:+p[1],conn:+p[2]}}
@@ -498,11 +541,27 @@ function liveShortfalls(d){const res=reservedMap(d);const map={};
 function shortageSig(list){return(list||[]).map(p=>p.key+':'+p.short).sort().join('|')}
 function adjust(d,key,val,mode,user,note){const old=d.stock[key]||0,nv=mode==='set'?+val:old+(+val);if(val===''||isNaN(nv)||nv<0)throw Error('Неверное значение');d.stock[key]=nv;
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:(mode==='set'?'Корректировка':'Приход')+(note?': '+note:'')})}
+function antennaPlan(d,typeId,dbi,conn,n){n=+n||0;const vb=d.vbom||{};const t=(d.types||[]).find(x=>x.id===typeId);
+ const rows=[];const add=(key,q)=>{q=r3(q);if(q>0)rows.push({key,qty:q})};
+ add(typeId+'|'+dbi+'|horn',(vb.horn?.qty??1)*n);
+ add(typeId+'|'+conn+'|cup',(vb.cup?.qty??1)*n);
+ if(t)(t.parts||[]).forEach(p=>add(typeId+'|'+p.id,(+p.qty||0)*n));
+ (d.shared||[]).forEach(p=>add(p.id,sharedQty(p,conn,typeId,d)*n));
+ return rows.map(r=>{const have=+(d.stock[r.key]||0);return{...r,name:partName(d,r.key),unit:partUnit(d,r.key),have,after:r3(have-r.qty),short:r.qty>have+1e-9}})}
+function antennaLabel(d,typeId,dbi,conn,n){const t=(d.types||[]).find(x=>x.id===typeId);const g=String(t?t.name:typeId).replace(/\s*ГГц\s*/,'');
+ const w=pluralAnt(+n);return n+' '+w+' '+g+' '+dbi+' дБи ('+conn+' разъём)'}
+function pluralAnt(n){const a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return'антенн';if(b===1)return'антенна';if(b>=2&&b<=4)return'антенны';return'антенн'}
+function antennaWriteOff(d,typeId,dbi,conn,n,user){n=+n;if(!(n>0)||Math.floor(n)!==n)throw Error('Укажите целое количество антенн больше нуля');
+ const plan=antennaPlan(d,typeId,dbi,conn,n);if(!plan.length)throw Error('Нет состава для этой антенны');
+ const bad=plan.filter(x=>x.short);if(bad.length)throw Error('Не хватает: '+bad.map(x=>x.name+' — есть '+fmtN(x.have)+', нужно '+fmtN(x.qty)+' '+x.unit).join('; '));
+ const ts=new Date().toISOString(),group='ant'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),label='Списано: '+antennaLabel(d,typeId,dbi,conn,n);
+ plan.forEach(x=>{d.stock[x.key]=x.after;d.log.unshift({ts,user,key:x.key,name:x.name,delta:-x.qty,kind:label,group,groupLabel:label})});
+ return plan}
 function manualMove(d,key,qty,dir,user){qty=+qty;const old=d.stock[key]||0;
  if(!(qty>0))throw Error('Укажите количество больше нуля');
  if(!findPart(d,key).p)throw Error('Позиция не найдена');
- if(dir==='out'&&qty>old)throw Error('Недостаточно на складе: есть '+old+' '+partUnit(d,key)+', списать '+qty+' нельзя');
- const nv=dir==='out'?old-qty:old+qty;d.stock[key]=nv;
+ if(dir==='out'&&qty>old+1e-9)throw Error('Недостаточно на складе: есть '+old+' '+partUnit(d,key)+', списать '+qty+' нельзя');
+ const nv=r3(dir==='out'?old-qty:old+qty);d.stock[key]=nv;
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:dir==='out'?'Списано вручную':'Добавлено вручную'});
  return nv}
 function addPart(d,typeId,name,unit,qty,thr){const p={id:uid(),name,unit:unit||'шт',qty:+qty||0};let k;if(typeId){d.types.find(x=>x.id===typeId).parts.push(p);k=typeId+'|'+p.id}else{d.shared.push(p);k=p.id}d.stock[k]=0;d.thr[k]=+thr||0;return k}
@@ -588,14 +647,14 @@ async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n|
 function logout(){FB.logout()}
 function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
 function migCompact(){let h='';const adm=me().admin;
- if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 11: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
+ if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 12: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
  if(adm){const r=xlsxImportRank();
   if(r<1)h+=`<div class="home-alert mig" id="xlsxImportBanner">Импорт таблиц 29.11.2026: <button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div>`;
   else if(r===1)h+=`<div class="home-alert mig" id="xlsxImport30Banner">Обновление таблиц 30.11.2026: <button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить 30.11</button></div>`;
   else if(r===2)h+=`<div class="home-alert mig" id="xlsxImport1208Banner">Обновление таблиц 08.12.2026: <button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Применить 08.12</button></div>`}
  return h}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 11</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются. Разъёмы: CMA 15 — 5-6 и 8-9 ГГц; «CMA разъём 12» переименовывается в «CMA разъём 11.5» и списывается на все остальные диапазоны; CMA 20 больше не списывается автоматически, его остаток сохраняется.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 12</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются. Разъёмы: CMA 15 — 5-6 и 8-9 ГГц; «CMA разъём 12» переименовывается в «CMA разъём 11.5» и списывается на все остальные диапазоны; CMA 20 больше не списывается автоматически, его остаток сохраняется.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
@@ -662,12 +721,16 @@ const TILES=[
  {id:'mesh',label:'Сетка',img:'img/setka.webp'},
  {id:'cons',label:'Расходники',img:'img/rashodniki.webp'},
  {id:'other',label:'Другое',img:'img/drugoe.webp'},
- {id:'orders',label:'Заказы',img:'img/zakazy.webp',orders:true} /* 6th tile: swap img/label/target here */
+ {id:'ant',label:'Антенны',img:'img/zakazy.webp'} /* 6th tile: was «Заказы»; orders stay reachable via Меню */
 ];
 let pic={tile:null,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,err:'',done:''};
 let menuOpen=false;
 const tileById=id=>TILES.find(t=>t.id===id);
-function belts(){return (D.shared||[]).filter(isBelt)}
+function belts(){return (D.shared||[]).filter(p=>isBelt(p)&&!p.hidden)}
+const CONN_RANGES=['3-4','4-5','5-6','6-7','7-8','8-9','10-12'];
+function connRanges(){return CONN_RANGES.map(id=>D.types.find(t=>t.id===id)).filter(Boolean)}
+function connRangesFor(cid){return connRanges().filter(t=>cmaPartFor(t.id,D)===cid).map(t=>String(t.name||t.id).replace(/\s*ГГц\s*/,''))}
+function fracItem(k){return k==='paint'||k==='primer'}
 function otherItems(){const ids=['cma15','cma12','cma20'];const out=ids.map(id=>(D.shared||[]).find(p=>p.id===id)).filter(Boolean);
  const leg=(D.shared||[]).find(p=>p.id==='cma');if(leg&&(D.stock.cma||0)!==0)out.push(leg);
  ['m24','cap'].forEach(id=>{const p=(D.shared||[]).find(x=>x.id===id);if(p)out.push(p)});
@@ -677,8 +740,8 @@ function tileKeys(id){const ks=[];
  if(id==='horns')D.types.forEach(t=>(t.dbis||[]).forEach(d=>{ks.push(t.id+'|'+d+'|blank',t.id+'|'+d+'|horn')}));
  else if(id==='cups')D.types.forEach(t=>(t.conns||[]).forEach(c=>ks.push(t.id+'|'+c+'|cup')));
  else if(id==='mesh')ks.push('mesh');
- else if(id==='cons'){belts().forEach(p=>ks.push(p.id));ks.push('paint','primer')}
- else if(id==='other')otherItems().forEach(p=>ks.push(p.id));
+ else if(id==='cons'){belts().forEach(p=>ks.push(p.id));ks.push('paint','primer','m24')}
+ else if(id==='other')['cma12','cma15'].forEach(k=>ks.push(k));
  return ks}
 function tileTotal(id){const ks=tileKeys(id);const units=new Set(ks.map(k=>partUnit(D,k)));
  if(units.size>1)return'';return ks.reduce((s,k)=>s+(D.stock[k]||0),0)+' '+([...units][0]||'')}
@@ -687,14 +750,16 @@ function flowSteps(){const t=pic.tile;
  if(t==='horns')return['kind','type','dbi','action','qty'];
  if(t==='cups')return['type','conn','action','qty'];
  if(t==='cons')return pic.item==='belt'?['item','belt','action','qty']:['item','action','qty'];
- if(t==='other')return['item','action','qty'];
+ if(t==='other')return['crange','action','qty'];
+ if(t==='ant'){const ty=D.types.find(x=>x.id===pic.typeId);const one=ty&&(ty.conns||[]).length===1;return one?['type','dbi','aact','aqty','confirm']:['type','dbi','conn','aact','aqty','confirm']}
  return['action','qty']}
 function flowStep(){const st=flowSteps();return st[Math.min(pic.step||0,st.length-1)]}
 function flowKey(){const t=pic.tile;
  if(t==='horns')return pic.typeId&&pic.dbi!=null&&pic.kind?pic.typeId+'|'+pic.dbi+'|'+pic.kind:null;
  if(t==='cups')return pic.typeId&&pic.conn!=null?pic.typeId+'|'+pic.conn+'|cup':null;
  if(t==='cons'){if(pic.item==='belt')return pic.belt;return pic.item}
- if(t==='other')return pic.item;
+ if(t==='other')return pic.typeId?cmaPartFor(pic.typeId,D):null;
+ if(t==='ant')return pic.typeId&&pic.dbi!=null&&pic.conn!=null?'ant':'ant-none';
  if(t==='mesh')return (D.shared||[]).some(p=>p.id==='mesh')?'mesh':null;
  return null}
 function ghzLabel(t){return String(t.name||t.id).replace(/\s*ГГц\s*/,'')+' ГГц'}
@@ -705,20 +770,30 @@ window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;vi
 function openTile(id){const t=tileById(id);if(!t)return;
  if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
  pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
-function startFlow(mode){if(!flowKey()||flowStep()!=='action')return;pic={...pic,mode,qty:1,step:(pic.step||0)+1,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
+function startFlow(mode){if(pic.tile==='ant'){if(flowStep()!=='aact')return;pic={...pic,mode:'out',qty:1,step:(pic.step||0)+1,err:'',done:''};navPush();render();scrollTo(0,0);return}
+ if(!flowKey()||flowStep()!=='action')return;pic={...pic,mode,qty:1,step:(pic.step||0)+1,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
 function pickStep(field,val){pic[field]=val;pic.mode=null;pic.err='';pic.done='';
  if(field==='item'&&val!=='belt')pic.belt=null;
- pic.step=(pic.step||0)+1;if(flowStep()==='qty')pic.qty=1;navPush();render();scrollTo(0,0)}
+ pic.step=(pic.step||0)+1;
+ if(pic.tile==='ant'&&field==='dbi'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty&&(ty.conns||[]).length===1)pic.conn=+ty.conns[0]}
+ if(['qty','aqty'].includes(flowStep()))pic.qty=1;navPush();render();scrollTo(0,0)}
 function goBack(){if(history.state&&history.state.sprut&&history.length>1){history.back();return}
  view='home';pic.tile=null;render()}
-function setQty(v){v=Math.floor(+v);if(!(v>=1))v=1;pic.qty=v;pic.err='';const el=$('#pq_qty');if(el&&+el.value!==v)el.value=v}
-function qtyDelta(d){setQty((pic.qty||1)+d)}
+function setQty(v){const fr=fracItem(flowKey());v=fr?r1(+v):Math.floor(+v);if(!(v>=(fr?0.1:1)))v=fr?0.1:1;pic.qty=v;pic.err='';const el=$('#pq_qty');if(el&&+el.value!==v)el.value=v}
+function qtyDelta(d){const fr=fracItem(flowKey());qtyDelta.step=fr?0.5:1;setQty((+pic.qty||1)+d*(fr?0.5:1))}
+function antennaQtyNext(){const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;pic.done='';
+ if(!(q>0)){pic.err='Укажите количество больше нуля';return render()}
+ pic.err='';pic.step=(pic.step||0)+1;navPush();render();scrollTo(0,0)}
+async function confirmAntenna(){try{await FB.antennaWriteOff(pic.typeId,pic.dbi,pic.conn,pic.qty);
+  pic.done='Списано: '+antennaLabel(D,pic.typeId,pic.dbi,pic.conn,pic.qty);pic.err=''}
+ catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done=''}
+ render()}
 async function confirmFlow(){if(flowStep()!=='qty'||(pic.mode!=='in'&&pic.mode!=='out'))return;const k=flowKey();if(!k){pic.err='Сначала выберите позицию';return render()}
- const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;
+ const q=fracItem(k)?r3(+$('#pq_qty').value||0):Math.floor(+$('#pq_qty').value||0);pic.qty=q;
  if(!(q>0)){pic.err='Укажите количество больше нуля';pic.done='';return render()}
  try{await FB.manualMove(k,q,pic.mode==='out'?'out':'in');
   const nm=partName(D,k),u=partUnit(D,k);
-  pic.done=(pic.mode==='out'?'Списано: ':'Добавлено: ')+nm+' — '+q+' '+u+'. Теперь на складе '+(D.stock[k]||0)+' '+u;pic.err='';pic.qty=1}
+  pic.done=(pic.mode==='out'?'Списано: ':'Добавлено: ')+nm+' — '+fmtN(q)+' '+u+'. Теперь на складе '+fmtN(D.stock[k]||0)+' '+u;pic.err='';pic.qty=1}
  catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done=''}
  render()}
 function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible()?liveShortfalls(D).length:0;
@@ -728,39 +803,59 @@ function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible(
 function picHomeView(){return`${homeAlertLine()}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
 function backBtn(){return`<button class="backbtn" id="backBtn" onclick="goBack()">← Назад</button>`}
 function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
+ let sub='';
+ if(pic.tile==='other'&&pic.typeId&&k){const ty=D.types.find(x=>x.id===pic.typeId);sub=`<div class="selsub" id="selRange">Разъём ${esc(ghzLabel(ty||{id:pic.typeId}))}</div>`}
  const head=k&&findPart(D,k).p
-  ?`<div><div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${D.stock[k]||0} ${esc(partUnit(D,k))}</b></div></div>`
+  ?`<div>${sub}<div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${fmtN(D.stock[k]||0)} ${esc(partUnit(D,k))}</b></div>${pic.tile==='other'&&k?`<div class="small" id="selShared">${esc(partName(D,k))}, общий для ${esc(connRangesFor(k).join(', '))}</div>`:''}</div>`
   :`<div><div class="tiletitle">${esc(t.label)}</div></div>`;
+ if(pic.tile==='ant'){const plan=antennaPlan(D,pic.typeId,pic.dbi,pic.conn,1);
+  return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle selname-action" id="selName">Антенна ${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,1).replace(/^1 антенна /,''))}</div><div class="selstock">Списание деталей за сделанные антенны</div></div></div>
+<div class="bigpair"><button class="bigbtn out" id="btnAntOut" onclick="startFlow('out')">Списать</button></div>
+<div class="small" id="antPerOne">На 1 антенну: ${plan.map(x=>esc(x.name)+' ×'+fmtN(x.qty)+' '+esc(x.unit)).join(', ')}</div></div>`}
  const actions=k&&findPart(D,k).p
   ?`<div class="bigpair"><button class="bigbtn add" id="btnAdd" onclick="startFlow('in')">Добавить</button><button class="bigbtn out" id="btnOut" onclick="startFlow('out')">Списать</button></div>`
   :`<div class="msg e">Позиция не найдена. ${me().admin?'Администратору: нажмите «Обновить схему и сиды» в «Ещё».':'Попросите администратора обновить склад.'}</div>`;
  return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt="">${head}</div>${actions}</div>`}
-function chips(list){return`<div class="bigchips">${list.map(([v,lab,sub])=>`<button class="bigchip" data-val="${esc(String(v))}" onclick="pickStep('${sub}',${typeof v==='string'?`'${v}'`:v})">${esc(lab)}</button>`).join('')}</div>`}
+function chips(list){return`<div class="bigchips">${list.map(([v,lab,sub,under])=>`<button class="bigchip" data-val="${esc(String(v))}" onclick="pickStep('${sub}',${typeof v==='string'?`'${v}'`:v})"><span>${esc(lab)}</span>${under?`<span class="chipsub">${under}</span>`:''}</button>`).join('')}</div>`}
+function antennaConfirmHtml(){const n=pic.qty;const plan=antennaPlan(D,pic.typeId,pic.dbi,pic.conn,n);const bad=plan.filter(x=>x.short);
+ return`<div class="selname" id="selName">${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,n))}</div>
+<table class="antplan" id="antPlan"><tr><th>Деталь</th><th>Списать</th><th>Сейчас</th><th>Станет</th></tr>${plan.map(x=>`<tr class="${x.short?'short':''}" data-key="${esc(x.key)}"><td>${esc(x.name)}</td><td class="num">−${fmtN(x.qty)} ${esc(x.unit)}</td><td class="num">${fmtN(x.have)}</td><td class="num ${x.short?'zero':''}">${fmtN(x.after)}</td></tr>`).join('')}</table>
+${bad.length&&!pic.done?`<div class="flowerr" id="antShort">Не хватает на складе:<br>${bad.map(x=>esc(x.name)+': есть '+fmtN(x.have)+', нужно '+fmtN(x.qty)+' '+esc(x.unit)).join('<br>')}</div>`:''}
+${pic.err&&!bad.length?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
+${pic.done?'':`<button class="bigbtn confirm out" id="antConfirm" onclick="confirmAntenna()" ${bad.length?'disabled':''}>Списать</button>`}</div>`}
 function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();const out=pic.mode==='out';
- if(st==='action')return tileView();
+ if(st==='action'||st==='aact')return tileView();
  let body='',title='';
  if(st==='kind'){title='Что именно?';body=`<div class="bigpair col"><button class="bigbtn" onclick="pickStep('kind','blank')">Части рупора</button><button class="bigbtn" onclick="pickStep('kind','horn')">Готовый рупор</button></div>`}
  else if(st==='type'){title='Диапазон (ГГц)';body=chips(D.types.map(x=>[x.id,ghzLabel(x),'typeId']))}
  else if(st==='dbi'){const ty=D.types.find(x=>x.id===pic.typeId)||{dbis:[]};title='Усиление (дБи)';body=chips((ty.dbis||[]).map(d=>[d,d+' дБи','dbi']))}
  else if(st==='conn'){const ty=D.types.find(x=>x.id===pic.typeId)||{conns:[]};title='Сколько разъёмов?';body=chips((ty.conns||[]).map(c=>[c,c+' разъём.','conn']))}
- else if(st==='item'){if(pic.tile==='cons'){title='Что именно?';const its=[['belt','Лента'],['paint','Краска'],['primer','Грунт']].filter(([id])=>id==='belt'?belts().length:(D.shared||[]).some(p=>p.id===id));
+ else if(st==='crange'){title='Разъёмы: выберите диапазон';body=chips(connRanges().map(x=>{const cid=cmaPartFor(x.id,D);const p=(D.shared||[]).find(q=>q.id===cid)||{name:cid};return[x.id,ghzLabel(x),'typeId',esc(p.name)+', общий для '+esc(connRangesFor(cid).join(', '))+'<br>на складе: '+fmtN(D.stock[cid]||0)+' '+esc(p.unit||'шт')]}))}
+ else if(st==='item'){if(pic.tile==='cons'){title='Что именно?';const its=[['belt','Лента'],['paint','Краска'],['primer','Грунт'],['m24','Винты']].filter(([id])=>id==='belt'?belts().length:(D.shared||[]).some(p=>p.id===id));
    body=`<div class="bigpair col">${its.map(([id,l])=>`<button class="bigbtn" data-val="${id}" onclick="pickStep('item','${id}')">${l}</button>`).join('')}</div>`}
   else{title='Что именно?';body=chips(otherItems().map(p=>[p.id,p.name,'item']))}}
  else if(st==='belt'){title='Тип ленты';body=chips(belts().map(p=>[p.id,p.name.replace(/^Лента для шлифмашинки\s*/,''),'belt']))}
- else{const k=flowKey();title=out?'Сколько списать?':'Сколько добавить?';
+ else if(st==='confirm'){title='Проверьте списание';body=antennaConfirmHtml()}
+ else{const k=pic.tile==='ant'?'ant':flowKey();title=pic.tile==='ant'?'Сколько антенн списать?':out?'Сколько списать?':'Сколько добавить?';
   if(!k){body=`<div class="msg e">Позиция не найдена. ${me().admin?'Администратору: нажмите «Обновить схему и сиды» в «Ещё».':'Попросите администратора обновить склад.'}</div>`}
-  else{const have=D.stock[k]||0,u=partUnit(D,k);
-   body=`<div class="selname" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${have<=0?'zero':''}">${have} ${esc(u)}</b></div>
+  else if(pic.tile==='ant'){
+   body=`<div class="selname" id="selName">${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,1).replace(/^1 антенна/,'Антенна'))}</div>
 <div class="qtyrow"><button class="qtyb" id="qMinus" onclick="qtyDelta(-1)" aria-label="меньше">−</button><input id="pq_qty" type="number" inputmode="numeric" min="1" step="1" value="${pic.qty||1}" oninput="pic.qty=Math.floor(+this.value)||0;pic.err=''"><button class="qtyb" id="qPlus" onclick="qtyDelta(1)" aria-label="больше">+</button></div>
+<div class="qtyunit">шт</div>
+${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}
+<button class="bigbtn confirm out" id="antNext" onclick="antennaQtyNext()">Далее</button>`}
+  else{const have=D.stock[k]||0,u=partUnit(D,k);const fr=fracItem(k);
+   body=`<div class="selname" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${have<=0?'zero':''}">${fmtN(have)} ${esc(u)}</b></div>
+<div class="qtyrow"><button class="qtyb" id="qMinus" onclick="qtyDelta(-1)" aria-label="меньше">−</button><input id="pq_qty" type="number" inputmode="${fr?'decimal':'numeric'}" min="${fr?'0.1':'1'}" step="${fr?'0.1':'1'}" value="${pic.qty||1}" oninput="pic.qty=${fr?'r3':'Math.floor'}(+this.value)||0;pic.err=''"><button class="qtyb" id="qPlus" onclick="qtyDelta(1)" aria-label="больше">+</button></div>
 <div class="qtyunit">${esc(u)}</div>
 ${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
 <button class="bigbtn confirm ${out?'out':'add'}" id="flowConfirm" onclick="confirmFlow()">${out?'Списать':'Добавить'}</button>`}}
  const crumb=[t.label];
  if(pic.tile==='horns'&&pic.kind&&st!=='kind')crumb.push(pic.kind==='blank'?'Части рупора':'Готовый рупор');
- if(pic.typeId&&st!=='type'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty)crumb.push(ghzLabel(ty))}
+ if(pic.typeId&&st!=='type'&&st!=='crange'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty)crumb.push(ghzLabel(ty))}
  if(pic.dbi!=null&&st!=='dbi')crumb.push(pic.dbi+' дБи');
  if(pic.conn!=null&&st!=='conn')crumb.push(pic.conn+' разъём.');
- if(st==='qty'&&pic.mode)crumb.push(out?'Списать':'Добавить');
+ if((st==='qty'||st==='aqty'||st==='confirm')&&pic.mode)crumb.push(out?'Списать':'Добавить');
  return`<div class="tilepage flow">${backBtn()}<div class="crumb">${esc(crumb.join(' · '))}</div><h2 class="steptitle">${title}</h2>${body}</div>`}
 function menuHtml(){if(!menuOpen)return'';
  const items=[['today','Сегодня (сводка)'],['orders','Заказы'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
@@ -956,9 +1051,9 @@ async function doCancel(oid){const o=(D.orders||[]).find(x=>x._id===oid);if(!o)r
  else msg=ships?'Отменить остаток? На склад вернётся то, что было списано и ещё не отгружено.':'Отменить заказ и вернуть комплектующие на склад?';
  if(!confirm(msg))return;try{await FB.cancelOrder(oid);ok(ships?'Остаток заказа отменён':'Заказ отменён')}catch(e){bad(FB.err(e))}render()}
 function groupStockLog(log){const items=[],idx=new Map();const re=/^(Заказ|Отмена)\s*#(\d+)/;
- (log||[]).slice(0,400).forEach(l=>{const m=String(l.kind||'').match(re);
-  if(m){const key=m[1]+'#'+m[2];if(idx.has(key)){const g=items[idx.get(key)];g.lines.push(l);g.net+=(+l.delta||0)}
-   else{idx.set(key,items.length);items.push({type:'group',key,label:m[1]+' #'+m[2],action:m[1],oid:+m[2],ts:l.ts,user:l.user,lines:[l],net:+l.delta||0})}}
+ (log||[]).slice(0,400).forEach(l=>{const m=l.group?['',l.groupLabel||l.kind,l.group]:String(l.kind||'').match(re);
+  if(m){const key=l.group?('g:'+l.group):(m[1]+'#'+m[2]);if(idx.has(key)){const g=items[idx.get(key)];g.lines.push(l);g.net+=(+l.delta||0)}
+   else{idx.set(key,items.length);items.push({type:'group',key,label:l.group?m[1]:(m[1]+' #'+m[2]),action:m[1],oid:+m[2],ts:l.ts,user:l.user,lines:[l],net:+l.delta||0})}}
   else items.push({type:'row',line:l})});return items}
 function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'<tr><td class="small">Пусто</td></tr>';
  return items.map(it=>{if(it.type==='row'){const l=it.line;return`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.name||partName(D,l.key))}<br><span class="small">${esc(l.kind)}</span></td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td></tr>`}
@@ -969,7 +1064,7 @@ function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'
 function histView(){oChip='done';view='orders';showForm=false;return ordersView()}
 function logCard(){return`<div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход, отгрузки и корректировки — отдельно.</p>
 ${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений — они появятся после прихода, отгрузки или правки остатка.</p>'}</div>`}
-function beltAdminCard(){const mesh=(D.shared||[]).find(p=>p.id==='mesh');const bs=belts();
+function beltAdminCard(){const mesh=(D.shared||[]).find(p=>p.id==='mesh');const bs=(D.shared||[]).filter(isBelt);
  return`<div class="card" id="beltAdmin"><h2>Сетка и ленты для шлифмашинки</h2>
 ${mesh?`<div class="row"><span>Сетка · единица</span><input style="margin:0;width:90px" value="${esc(mesh.unit)}" onchange="pSet('','mesh','unit',this.value)"></div>`:'<p class="small">Сетка появится после обновления схемы.</p>'}
 <h3>Типы ленты</h3>${bs.map(p=>`<div class="row"><input style="margin:0" value="${esc(p.name)}" onchange="beltRename('${p.id}',this.value)"><span class="small" style="flex:0 0 auto">${D.stock[p.id]||0} ${esc(p.unit)}</span></div>`).join('')||'<p class="small">Типов пока нет.</p>'}
@@ -1041,12 +1136,12 @@ ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.tri
 <label class="small">дБи через запятую</label><input value="${(t.dbis||[]).join(',')}" onchange="setDbis('${tid}',this.value)">
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
 <p class="small">Готовый рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Части рупора: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
-<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. CMA 15 = число разъёмов, 5-6 и 8-9 ГГц; CMA 11.5 — все остальные диапазоны. CMA 20 не списывается автоматически. Старый «CMA разъём» не списывается (остаток сохранён). Заглушка = 1 при 1 разъёме, 0 при 2.</p>'}
+<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. CMA 15 = число разъёмов, 5-6 и 8-9 ГГц; CMA 11.5 — все остальные диапазоны. CMA 20 не списывается автоматически. Старый «CMA разъём» не списывается (остаток сохранён). Заглушка не списывается (норма 0). Винт М24 — 4 на антенну. Краска — 0,1 бал., грунт — 0,05 бал. на антенну.</p>'}
 <table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
-<td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
+<td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" step="0.01" inputmode="decimal" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
 <td><input style="margin:0;width:64px" type="number" value="${D.thr[k]||0}" onchange="if(+this.value>=0){D.thr['${k}']=+this.value;saveCfg()}"></td><td><button class="d" onclick="pDel('${tid}','${p.id}')">✕</button></td></tr>`}).join('')}</table>
-<form onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/мл)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
+<form onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/бал.)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
 ${t?'':`<h3>Нормы рупора / стакана</h3><div class="line"><label class="small">Рупор ×<input type="number" style="margin:0" value="${D.vbom?.horn?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.horn=D.vbom.horn||{name:'Рупор',unit:'шт'};D.vbom.horn.qty=+this.value||1;D.vbom.horn.name='Рупор';saveCfg()"></label>
 <label class="small">Стакан ×<input type="number" style="margin:0" value="${D.vbom?.cup?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.cup=D.vbom.cup||{name:'Стакан',unit:'шт'};D.vbom.cup.qty=+this.value||1;saveCfg()"></label></div>
 <p class="small">Части рупора учитываются отдельно (кнопка «Изменить»); на антенну не списываются — только через сварку → готовый рупор.</p>`}</div>${partnersCard()}`}

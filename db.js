@@ -122,6 +122,7 @@ W.FB={err,email,
  order(lines,meta){return withTimeout(txStock((d,s)=>{d.orders=[{id:(s.next||1)-1}];const r=placeOrder(d,lines,U,meta);d.orders=d.orders.filter(o=>o.lines);d._next=(r.id||r)+1;return r}))},
  adjust(k,v,m,note){return withTimeout(txStock(d=>adjust(d,k,v,m,U,note)))},
  manualMove(k,q,dir){return withTimeout(txStock(d=>manualMove(d,k,q,dir,U)))},
+ antennaWriteOff(typeId,dbi,conn,n){return withTimeout(txStock(d=>antennaWriteOff(d,typeId,dbi,conn,n,U)))},
  async applyInventory(map){if(!me().admin)throw Error('Только администратор');
   return withTimeout(F.runTransaction(db,async tx=>{const s=(await tx.get(R.stock)).data()||{stock:{},next:1};
    const stock={...s.stock};const ts=new Date().toISOString();const logs=[];let changed=0;
@@ -491,7 +492,16 @@ W.FB={err,email,
   notes.push('Исторические «вернули» не добавляют рупоры на склад — они уже учтены в остатках.');
   batch.set(R.cfg,{types:d.types,shared:d.shared,thr:d.thr,schema:d.schema,vbom:d.vbom,inventoryApplied:cfg.inventoryApplied||null,xlsxImportApplied:cfg.xlsxImportApplied||null,xlsxImportAppliedAt:cfg.xlsxImportAppliedAt||null,weldingSeeded:true});
   batch.update(R.stock,{stock:d.stock,expected:d.expected||{},next:st.next||1});
+  (d._migLog||[]).forEach(l=>batch.set(F.doc(F.collection(db,'log')),{...l,user:U||l.user,uid:ME.uid}));
   await batch.commit();
+  if((d._cansConverted||[]).length){try{
+    const oq=await F.getDocs(F.query(F.collection(db,'orders'),F.limit(500)));let n=0;
+    const conv=v=>v==null?v:Math.round(((+v||0)/400)*10)/10;
+    for(const doc of oq.docs){const o=doc.data()||{};let ch=false;const patch={};
+     ['parts','shortfalls'].forEach(f=>{if(!Array.isArray(o[f]))return;const arr=o[f].map(x=>{if(!x||!d._cansConverted.includes(x.key))return x;ch=true;const y={...x};['need','reserved','deducted','short','have'].forEach(k=>{if(y[k]!=null)y[k]=conv(y[k])});return y});patch[f]=arr});
+     if(ch){await F.updateDoc(doc.ref,patch);n++}}
+    if(n)notes.push('Записанные в заказах количества краски/грунта пересчитаны из мл в баллоны: заказов '+n+'.');
+   }catch(e){notes.push('Пересчёт краски/грунта в заказах отложен: '+((e&&e.message)||e))}}
   try{
     const oq=await F.getDocs(F.query(F.collection(db,'orders'),F.limit(500)));
     const toPatch=oq.docs.map(doc=>{const o=doc.data()||{};const patch=legacyPatch({...o,_id:doc.id});return Object.keys(patch).length?{ref:doc.ref,patch,o}:null}).filter(Boolean);
