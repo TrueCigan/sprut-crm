@@ -107,6 +107,8 @@ table.data tr.is-open td{background:var(--soft)}
 .tiletitle{font-size:32px;font-weight:850;color:var(--ink);line-height:1.1}
 .bigpair{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}
 .bigpair .bigbtn{flex:1;min-height:120px}
+#connChoices{gap:10px}
+#connChoices .bigbtn{min-height:80px}
 .bigbtn{font-size:clamp(28px,7vw,44px);font-weight:850;border-radius:24px;background:#fff;border:2px solid var(--ink);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.08);min-height:96px;width:100%}
 .bigbtn.add{background:var(--ink);color:#fff}
 .bigbtn.out{background:#fff;color:var(--ink)}
@@ -867,6 +869,7 @@ function belts(){return (D.shared||[]).filter(p=>isBelt(p)&&!p.hidden)}
 const CONN_RANGES=['3-4','4-5','5-6','6-7','7-8','8-9','10-12'];
 function connRanges(){return CONN_RANGES.map(id=>D.types.find(t=>t.id===id)).filter(Boolean)}
 function connRangesFor(cid){return connRanges().filter(t=>cmaPartFor(t.id,D)===cid).map(t=>String(t.name||t.id).replace(/\s*ГГц\s*/,''))}
+function otherChoices(){return[...connItems(D),...(D.shared||[]).filter(p=>p.id==='m24'&&!p.archived)]}
 function fracItem(k){return k==='paint'||k==='primer'}
 function otherItems(){const out=connItems(D);
  ['m24','cap'].forEach(id=>{const p=(D.shared||[]).find(x=>x.id===id);if(p&&!p.archived)out.push(p)});
@@ -876,8 +879,8 @@ function tileKeys(id){const ks=[];
  if(id==='horns')D.types.forEach(t=>(t.dbis||[]).forEach(d=>{ks.push(t.id+'|'+d+'|blank',t.id+'|'+d+'|horn')}));
  else if(id==='cups')D.types.forEach(t=>cupVariants(t).forEach(c=>ks.push(t.id+'|'+c+'|cup')));
  else if(id==='mesh')ks.push('mesh');
- else if(id==='cons'){belts().forEach(p=>ks.push(p.id));ks.push('paint','primer','m24')}
- else if(id==='other')connItems(D).forEach(p=>ks.push(p.id));
+ else if(id==='cons'){belts().forEach(p=>ks.push(p.id));ks.push('paint','primer')}
+ else if(id==='other')otherChoices().forEach(p=>ks.push(p.id));
  return ks}
 function tileTotal(id){const ks=tileKeys(id);const units=new Set(ks.map(k=>partUnit(D,k)));
  if(units.size>1)return'';return ks.reduce((s,k)=>s+(D.stock[k]||0),0)+' '+([...units][0]||'')}
@@ -895,7 +898,7 @@ function flowKey(){const t=pic.tile;
  if(t==='horns')return pic.typeId&&pic.dbi!=null&&pic.kind?pic.typeId+'|'+pic.dbi+'|'+pic.kind:null;
  if(t==='cups')return pic.typeId&&pic.conn!=null?pic.typeId+'|'+pic.conn+'|cup':null;
  if(t==='cons'){if(pic.item==='belt')return pic.belt;return pic.item}
- if(t==='other')return pic.item&&CONN_IDS_V14.includes(pic.item)?pic.item:null;
+ if(t==='other')return pic.item&&otherChoices().some(p=>p.id===pic.item)?pic.item:null;
  if(t==='ant')return pic.typeId&&pic.dbi!=null&&pic.conn!=null?'ant':'ant-none';
  if(t==='mesh')return (D.shared||[]).some(p=>p.id==='mesh')?'mesh':null;
  return null}
@@ -944,7 +947,7 @@ function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
  let sub='';
  
  const head=k&&findPart(D,k).p
-  ?`<div>${sub}<div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${fmtN(D.stock[k]||0)} ${esc(partUnit(D,k))}</b></div>${pic.tile==='other'&&k?`<div class="small" id="selShared">Используется для диапазонов: ${esc(connRangesForItem(k).join(', ')||'—')} ГГц</div>`:''}</div>`
+  ?`<div>${sub}<div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${fmtN(D.stock[k]||0)} ${esc(partUnit(D,k))}</b></div>${pic.tile==='other'&&k&&CONN_IDS_V14.includes(k)?`<div class="small" id="selShared">Используется для диапазонов: ${esc(connRangesForItem(k).join(', ')||'—')} ГГц</div>`:''}</div>`
   :`<div><div class="tiletitle">${esc(t.label)}</div></div>`;
  if(pic.tile==='ant'){const plan=antennaPlan(D,pic.typeId,pic.dbi,pic.conn,1);
   return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle selname-action" id="selName">Антенна ${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,1).replace(/^1 антенна /,''))}</div><div class="selstock">Списание деталей за сделанные антенны</div></div></div>
@@ -968,8 +971,8 @@ function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();con
  else if(st==='type'){title='Диапазон (ГГц)';body=chips(D.types.map(x=>[x.id,ghzLabel(x),'typeId']))}
  else if(st==='dbi'){const ty=D.types.find(x=>x.id===pic.typeId)||{dbis:[]};title='Усиление (дБи)';body=chips((ty.dbis||[]).map(d=>[d,d+' дБи','dbi']))}
  else if(st==='conn'){const ty=D.types.find(x=>x.id===pic.typeId)||{conns:[]};title='Сколько разъёмов?';body=chips((pic.tile==='cups'?cupVariants(ty):(ty.conns||[])).map(c=>[c,c==='VTX'?'VTX':c+' разъём.','conn']))}
- else if(st==='citem'){title='Разъёмы: выберите разъём';body=`<div class="bigpair col" id="connChoices">${connItems(D).map(p=>`<button class="bigbtn" data-val="${p.id}" onclick="pickStep('item','${p.id}')">${esc(p.name)}<span class="small" style="display:block;font-weight:400">на складе: ${fmtN(D.stock[p.id]||0)} ${esc(p.unit||'шт')}</span></button>`).join('')}</div>`}
- else if(st==='item'){if(pic.tile==='cons'){title='Что именно?';const its=[['belt','Лента'],['paint','Краска'],['primer','Грунт'],['m24','Винты']].filter(([id])=>id==='belt'?belts().length:(D.shared||[]).some(p=>p.id===id));
+ else if(st==='citem'){title='Что именно?';body=`<div class="bigpair col" id="connChoices">${otherChoices().map(p=>`<button class="bigbtn" data-val="${p.id}" onclick="pickStep('item','${p.id}')">${esc(p.name)}<span class="small" style="display:block;font-weight:400">на складе: ${fmtN(D.stock[p.id]||0)} ${esc(p.unit||'шт')}</span></button>`).join('')}</div>`}
+ else if(st==='item'){if(pic.tile==='cons'){title='Что именно?';const its=[['belt','Лента'],['paint','Краска'],['primer','Грунт']].filter(([id])=>id==='belt'?belts().length:(D.shared||[]).some(p=>p.id===id));
    body=`<div class="bigpair col">${its.map(([id,l])=>`<button class="bigbtn" data-val="${id}" onclick="pickStep('item','${id}')">${l}</button>`).join('')}</div>`}
   else{title='Что именно?';body=chips(otherItems().map(p=>[p.id,p.name,'item']))}}
  else if(st==='belt'){title='Тип ленты';body=chips(belts().map(p=>[p.id,p.name.replace(/^Лента для шлифмашинки\s*/,''),'belt']))}
