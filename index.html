@@ -83,6 +83,53 @@ table.data tr.is-open td{background:var(--soft)}
 @media(max-width:1023px){
   .desk-only{display:none!important}
 }
+
+/* picture home */
+.menubtn{min-height:36px;padding:0 12px;font-weight:750;margin-right:8px}
+.menu-bg{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:40}
+.menu-pop{position:fixed;top:52px;right:10px;z-index:41;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:240px}
+.menu-pop button{text-align:left;border:0;font-weight:700;min-height:48px}
+.picshell main{display:flex;flex-direction:column;overflow:hidden;padding:8px 10px 10px;max-width:none;width:100%}
+.home-alert{display:block;width:100%;text-align:left;border:0;background:none;color:var(--bad);font-weight:750;font-size:13px;min-height:28px;padding:2px 4px;flex-shrink:0}
+.home-alert.mig{color:var(--warn)}.home-alert.mig button{min-height:30px;font-size:13px;padding:0 8px}
+.picgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px}
+.pictile{display:flex;flex-direction:column;min-height:0;min-width:0;padding:6px 6px 4px;background:#fff;border:1px solid #ececea;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.08);overflow:hidden}
+.pictile:active{transform:scale(.985)}
+.picimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#fff}
+.picimg img{width:100%;height:100%;object-fit:contain;display:block}
+.piccap{flex-shrink:0;font-weight:850;font-size:clamp(17px,4.6vw,30px);line-height:1.15;color:var(--ink);padding:4px 2px 6px;letter-spacing:-.2px}
+@media(orientation:landscape) and (min-width:600px){.picgrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.picshell main{padding:16px 28px 24px}.picgrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:20px}.pictile{border-radius:28px;padding:12px}.piccap{font-size:34px;padding:8px 4px 10px}}
+.tilepage{max-width:720px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+.backbtn{align-self:flex-start;min-height:52px;font-size:20px;font-weight:800;border-radius:14px;padding:0 20px;background:#fff}
+.tilehead{display:flex;align-items:center;gap:14px}
+.tilehead img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:16px;border:1px solid #ececea}
+.tiletitle{font-size:32px;font-weight:850;color:var(--ink);line-height:1.1}
+.bigpair{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}
+.bigpair .bigbtn{flex:1;min-height:120px}
+.bigbtn{font-size:clamp(28px,7vw,44px);font-weight:850;border-radius:24px;background:#fff;border:2px solid var(--ink);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.08);min-height:96px;width:100%}
+.bigbtn.add{background:var(--ink);color:#fff}
+.bigbtn.out{background:#fff;color:var(--ink)}
+.bigbtn.confirm{margin-top:6px;min-height:84px;font-size:32px}
+.bigbtn.confirm.out{background:var(--ink);color:#fff}
+.crumb{font-weight:750;color:var(--mut);font-size:15px}
+.steptitle{font-size:28px;font-weight:850;margin:0}
+.bigchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bigchip{min-height:84px;font-size:24px;font-weight:800;border-radius:20px;border:2px solid var(--ink);background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.selname{font-size:22px;font-weight:850}
+.selstock{font-size:18px}
+.qtyrow{display:grid;grid-template-columns:84px 1fr 84px;gap:10px;align-items:stretch}
+.qtyb{font-size:40px;font-weight:800;min-height:84px;border-radius:20px;border:2px solid var(--ink)}
+#pq_qty{font-size:44px;font-weight:850;text-align:center;min-height:84px;border-radius:20px;border:2px solid var(--ink);width:100%;margin:0}
+.qtyunit{text-align:center;font-weight:750;color:var(--mut);margin-top:-8px}
+.flowerr{color:var(--bad);font-weight:800;font-size:18px;border:2px solid var(--bad);border-radius:14px;padding:10px 12px;background:#fff}
+.flowok{color:var(--ok);font-weight:800;font-size:18px}
+@media(min-width:1024px){.bigchips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:520px){
+ .picshell header{padding-top:4px;padding-bottom:4px}.picshell nav button{min-height:40px}
+ .picshell main{padding:4px 10px 6px}.picgrid{gap:8px}.pictile{border-radius:16px;padding:3px}
+ .piccap{font-size:18px;padding:1px 2px 3px}
+ .home-alert{min-height:20px;font-size:12px}}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -100,19 +147,20 @@ const WELD_SEED_ROWS=[
  {partnerId:'dmytro',code:'8-9-18',received:18,returned:0}
 ];
 const coll=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
+const NEW_ITEMS_V11=[{id:'mesh',name:'Сетка',unit:'шт',qty:0},{id:'belt_p40',name:'Лента для шлифмашинки P40',unit:'шт',qty:0},{id:'belt_p60',name:'Лента для шлифмашинки P60',unit:'шт',qty:0},{id:'belt_p80',name:'Лента для шлифмашинки P80',unit:'шт',qty:0},{id:'belt_p120',name:'Лента для шлифмашинки P120',unit:'шт',qty:0}];
 function seed(){const stock={},thr={};const tv={'3-4':[40,20,20],'4-5':[30,15,3],'5-6':[6,10,10],'6-7':[24,12,12],'7-8':[0,4,4],'8-9':[18,9,9]};
 TYPES.forEach(t=>{DEFAULT_DBIS.forEach(dbi=>{stock[t+'|'+dbi+'|horn']=dbi===14?tv[t][0]:0;thr[t+'|'+dbi+'|horn']=10;
  stock[t+'|'+dbi+'|blank']=0;thr[t+'|'+dbi+'|blank']=0});
  DEFAULT_CONNS.forEach(c=>{stock[t+'|'+c+'|cup']=c===1?tv[t][1]:0;thr[t+'|'+c+'|cup']=5})});
-Object.assign(stock,{m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:3000,paint:800});
+Object.assign(stock,{mesh:0,belt_p40:0,belt_p60:0,belt_p80:0,belt_p120:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:3000,paint:800});
 Object.assign(thr,{m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:1000,paint:1000});
-return{schema:10,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
- shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50}],
+return{schema:11,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+ shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:8},{id:'cma',name:'CMA разъём',unit:'шт',qty:0},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0},{id:'cap',name:'Заглушка',unit:'шт',qty:1},{id:'primer',name:'Грунт',unit:'мл',qty:50},{id:'paint',name:'Краска',unit:'мл',qty:50},...NEW_ITEMS_V11.map(x=>({...x}))],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
 d.users=(d.users||[]).map(u=>({login:u.login||u.name,name:u.name||u.login,pw:u.pw,admin:!!u.admin,disabled:!!u.disabled}));d.stock=d.stock||{};d.thr=d.thr||{};d.orders=d.orders||[];d.log=d.log||[];d.shared=d.shared||[];return d}
-function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<10)return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
+function needsMig(d){if(!d||!d.types||!d.types.length)return false;if(!d.schema||d.schema<11)return true;if(!d.shared.some(p=>p.id==='mesh')||!d.shared.some(p=>isBelt(p)))return true;const cma=(d.shared||[]).find(p=>p.id==='cma');if(cma&&+cma.qty!==0)return true;if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id)))return true;if(!d.vbom||!d.vbom.horn||d.vbom.horn.qty!==1||!d.vbom.blank)return true;
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
@@ -217,6 +265,14 @@ function migrateV9(d){const notes=[];
  if(!d.schema||d.schema<8){const r=migrateV8(d);notes.push(...r.notes)}
  notes.push('Схема 9: новые заказы резервируют детали («обещано»), списание со склада — при отгрузке. Уже открытые заказы помечены как «уже списаны» (отгрузка их повторно не списывает). Отмена после частичной отгрузки снимает только остаток. Список «Докупить» считается по живым резервам.');
  d.schema=9;return{notes:[...new Set(notes)]}}
+function isBelt(p){return !!p&&/^belt_/.test(p.id)}
+function migrateV11(d){const notes=[];
+ if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
+ d.shared=d.shared||[];d.stock=d.stock||{};d.thr=d.thr||{};
+ const add=(it,why)=>{if(d.shared.some(p=>p.id===it.id))return;d.shared.push({...it});if(d.stock[it.id]==null)d.stock[it.id]=0;if(d.thr[it.id]==null)d.thr[it.id]=0;notes.push(why)};
+ add(NEW_ITEMS_V11[0],'Схема 11: добавлена позиция «Сетка» (шт), остаток '+(d.stock.mesh||0)+'.');
+ if(!d.shared.some(isBelt)){NEW_ITEMS_V11.slice(1).forEach(it=>add(it,'Схема 11: добавлена «'+it.name+'».'))}
+ d.schema=11;return{notes:[...new Set(notes)]}}
 function migrateV10(d){const notes=[];
  if(!d.schema||d.schema<9){const r=migrateV9(d);notes.push(...r.notes)}
  if(!['cma12','cma15','cma20'].every(id=>(d.shared||[]).some(p=>p.id===id))){const r=migrateV5(d);notes.push(...r.notes)}
@@ -240,6 +296,7 @@ function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<8){const r=migrateV8(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<9){const r=migrateV9(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
+ if(!d.schema||d.schema<11||!d.shared.some(p=>p.id==='mesh')||!d.shared.some(isBelt)){const r=migrateV11(d);notes.push(...r.notes)}
  return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){const t=((d&&d.types)||(typeof D!=='undefined'&&D&&D.types)||[]).find(x=>x.id===typeId)||{id:typeId,name:String(typeId||'')};
@@ -440,6 +497,13 @@ function liveShortfalls(d){const res=reservedMap(d);const map={};
 function shortageSig(list){return(list||[]).map(p=>p.key+':'+p.short).sort().join('|')}
 function adjust(d,key,val,mode,user,note){const old=d.stock[key]||0,nv=mode==='set'?+val:old+(+val);if(val===''||isNaN(nv)||nv<0)throw Error('Неверное значение');d.stock[key]=nv;
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:(mode==='set'?'Корректировка':'Приход')+(note?': '+note:'')})}
+function manualMove(d,key,qty,dir,user){qty=+qty;const old=d.stock[key]||0;
+ if(!(qty>0))throw Error('Укажите количество больше нуля');
+ if(!findPart(d,key).p)throw Error('Позиция не найдена');
+ if(dir==='out'&&qty>old)throw Error('Недостаточно на складе: есть '+old+' '+partUnit(d,key)+', списать '+qty+' нельзя');
+ const nv=dir==='out'?old-qty:old+qty;d.stock[key]=nv;
+ d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:dir==='out'?'Списано вручную':'Добавлено вручную'});
+ return nv}
 function addPart(d,typeId,name,unit,qty,thr){const p={id:uid(),name,unit:unit||'шт',qty:+qty||0};let k;if(typeId){d.types.find(x=>x.id===typeId).parts.push(p);k=typeId+'|'+p.id}else{d.shared.push(p);k=p.id}d.stock[k]=0;d.thr[k]=+thr||0;return k}
 function removePart(d,typeId,pid){if(typeId){const t=d.types.find(x=>x.id===typeId);t.parts=t.parts.filter(p=>p.id!==pid);pid=typeId+'|'+pid}else d.shared=d.shared.filter(p=>p.id!==pid);delete d.stock[pid];delete d.thr[pid]}
 function addType(d,name,copyFrom){const t={id:'t'+Date.now().toString(36),name,dbis:[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]};const src=d.types.find(x=>x.id===copyFrom);
@@ -482,8 +546,8 @@ function cls(k){const v=D.stock[k]||0;return v<=0?'zero':v<=(D.thr[k]||0)?'low':
 function isDesk(){return window.matchMedia('(min-width:1024px)').matches}
 let DESK=isDesk();
 window.addEventListener('resize',()=>{const d=isDesk();if(d!==DESK){DESK=d;if(typeof U!=='undefined'&&U&&typeof D!=='undefined'&&D)render()}});
-const NAV_ITEMS=[['home','Сегодня'],['orders','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
-function pageTitle(){return ({home:'Сегодня',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',set:'Ещё'})[view]||'SPRUT·CRM'}
+const NAV_ITEMS=[['home','Главная'],['orders','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
+function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',set:'Ещё'})[view]||'SPRUT·CRM'}
 function closePanel(){if(showForm)showForm=false;if(orderOpen&&isDesk())orderOpen=null;if(shipDlg)shipDlg=null;render()}
 function drawerHtml(inner){if(!inner)return'';return`<div class="drawer-bg" onclick="closePanel()"></div><aside class="drawer" id="drawer"><div class="line" style="margin-bottom:12px"><span class="page-title">Панель</span><button style="flex:0 0 44px;min-height:40px" onclick="closePanel()">✕</button></div>${inner}</aside>`}
 function panelHtml(){if(!isDesk())return'';
@@ -507,9 +571,11 @@ function render(){const a=$('#app');if(STATUS==='loading'){a.innerHTML='<main><d
 if(STATUS==='noconfig'){a.innerHTML='<main><div class="card msg e" style="margin-top:20vh">Не настроен firebase-config.js</div></main>';return}
 if(!U||!D){a.innerHTML=authView();flash='';return}
 if(!lines.length){const v=listVariants(D)[0];lines=[{variant:v?v.id:'3-4|14|1',qty:1}]}
-a.innerHTML=`${panelHtml()}<div class="shell"><header><b class="brand-mob">SPRUT·CRM</b><span class="page-title desk-only">${pageTitle()}</span><span class="small">${esc(me().name)}${me().admin?' (админ)':''} <button onclick="logout()" style="min-height:36px">Выйти</button></span></header><main>${migBanner()}${buyAlert}${Date.now()-FT<5000?flash:''}${({home:homeView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
+const picScreen=view==='home'||view==='tile'||view==='flow';
+a.innerHTML=`${panelHtml()}<div class="shell${picScreen?' picshell':''}"><header><b class="brand-mob">SPRUT·CRM</b><span class="page-title desk-only">${pageTitle()}</span><span class="small hdr-right"><button class="menubtn" id="menuBtn" onclick="menuOpen=!menuOpen;render()">☰ Меню</button><span class="hdr-user">${esc(me().name)}${me().admin?' (админ)':''}</span> <button class="logoutbtn" onclick="logout()" style="min-height:36px">Выйти</button></span></header>${menuHtml()}<main>${picScreen?migCompact():migBanner()}${picScreen?'':buyAlert}${Date.now()-FT<5000?flash:''}${({home:picHomeView,today:homeView,tile:tileView,flow:flowView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
 <nav>${NAV_ITEMS.map(([v,lab])=>`<button class="${view===v||(v==='orders'&&(view==='order'||view==='hist'))?'on':''}" onclick="go('${v}')">${lab}</button>`).join('')}</nav></div>`;
  if(weldScroll){weldScroll=false;const el=$('#wdlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}
+ if(U&&D&&!(history.state&&history.state.sprut))navReplace();
  if(adjKey){const el=$('#adlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}}
 const AI='autocapitalize="none" autocorrect="off" spellcheck="false"';
 function authView(){const first=!BOOT;return`<main><form class="card" style="margin-top:12vh" onsubmit="${first?'bootstrap':'login'}();return false"><h2>SPRUT·CRM</h2>${flash}
@@ -520,8 +586,15 @@ async function login(){try{await FB.login($('#un').value,$('#pw').value)}catch(e
 async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n||p.length<6){bad('Логин и пароль (мин. 6 символов)');return render()}try{await FB.bootstrap(n,p)}catch(e){bad(FB.err(e));render()}}
 function logout(){FB.logout()}
 function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
+function migCompact(){let h='';const adm=me().admin;
+ if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 11: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
+ if(adm){const r=xlsxImportRank();
+  if(r<1)h+=`<div class="home-alert mig" id="xlsxImportBanner">Импорт таблиц 29.11.2026: <button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div>`;
+  else if(r===1)h+=`<div class="home-alert mig" id="xlsxImport30Banner">Обновление таблиц 30.11.2026: <button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить 30.11</button></div>`;
+  else if(r===2)h+=`<div class="home-alert mig" id="xlsxImport1208Banner">Обновление таблиц 08.12.2026: <button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Применить 08.12</button></div>`}
+ return h}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 10</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются. Разъёмы: CMA 15 — 5-6 и 8-9 ГГц; «CMA разъём 12» переименовывается в «CMA разъём 11.5» и списывается на все остальные диапазоны; CMA 20 больше не списывается автоматически, его остаток сохраняется.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 11</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Новые заказы резервируют детали («обещано»), списание — при отгрузке. Уже открытые заказы помечены как «уже списаны»: их отгрузка склад повторно не трогает. Отмена после частичной отгрузки снимает только остаток. Список «Докупить» живой. Идемпотентно, остатки склада не затираются. Разъёмы: CMA 15 — 5-6 и 8-9 ГГц; «CMA разъём 12» переименовывается в «CMA разъём 11.5» и списывается на все остальные диапазоны; CMA 20 больше не списывается автоматически, его остаток сохраняется.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
  if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
@@ -581,7 +654,112 @@ async function doInvApply(force){if(force&&!confirm('Перезаписать о
  try{const r=await FB.applyInventory(INV_STOCK_20261109);D.inventoryApplied='2026-11-09';ok('Инвентарь применён: изменено '+r.changed+' из '+r.total+' позиций')}catch(e){bad(FB.err(e))}render()}
 async function doSchemaMig(){try{const notes=await FB.migrateSchema();ok('Схема обновлена');D._migNotes=notes}catch(e){bad(FB.err(e))}render()}
 async function doMig(){if(!confirm('Заменить облачный склад, состав и историю данными этого устройства? (Пользователей нужно будет добавить заново.)'))return;try{await FB.importLocal(migrate(JSON.parse(localStorage.getItem('sprut_crm_v1'))));localStorage.setItem('sprut_migrated','1');ok('Импортировано')}catch(e){bad(FB.err(e))}render()}
-function go(v){if(v==='order'){view='orders';showForm=true}else if(v==='hist'){view='orders';oChip='done';showForm=false}else{view=v;if(v==='orders')showForm=false}render();scrollTo(0,0)}
+/* ===== Picture home (schema 11 UI) ===== */
+const TILES=[
+ {id:'horns',label:'Рупора',img:'img/rupora.webp'},
+ {id:'cups',label:'Стаканы',img:'img/stakany.webp'},
+ {id:'mesh',label:'Сетка',img:'img/setka.webp'},
+ {id:'cons',label:'Расходники',img:'img/rashodniki.webp'},
+ {id:'other',label:'Другое',img:'img/drugoe.webp'},
+ {id:'orders',label:'Заказы',img:'img/zakazy.webp',orders:true} /* 6th tile: swap img/label/target here */
+];
+let pic={tile:null,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,err:'',done:''};
+let menuOpen=false;
+const tileById=id=>TILES.find(t=>t.id===id);
+function belts(){return (D.shared||[]).filter(isBelt)}
+function otherItems(){const ids=['cma15','cma12','cma20'];const out=ids.map(id=>(D.shared||[]).find(p=>p.id===id)).filter(Boolean);
+ const leg=(D.shared||[]).find(p=>p.id==='cma');if(leg&&(D.stock.cma||0)!==0)out.push(leg);
+ ['m24','cap'].forEach(id=>{const p=(D.shared||[]).find(x=>x.id===id);if(p)out.push(p)});
+ (D.shared||[]).forEach(p=>{if(!out.includes(p)&&!isBelt(p)&&p.id!=='mesh'&&p.id!=='paint'&&p.id!=='primer')out.push(p)});
+ return out}
+function tileKeys(id){const ks=[];
+ if(id==='horns')D.types.forEach(t=>(t.dbis||[]).forEach(d=>{ks.push(t.id+'|'+d+'|blank',t.id+'|'+d+'|horn')}));
+ else if(id==='cups')D.types.forEach(t=>(t.conns||[]).forEach(c=>ks.push(t.id+'|'+c+'|cup')));
+ else if(id==='mesh')ks.push('mesh');
+ else if(id==='cons'){belts().forEach(p=>ks.push(p.id));ks.push('paint','primer')}
+ else if(id==='other')otherItems().forEach(p=>ks.push(p.id));
+ return ks}
+function tileTotal(id){const ks=tileKeys(id);const units=new Set(ks.map(k=>partUnit(D,k)));
+ if(units.size>1)return'';return ks.reduce((s,k)=>s+(D.stock[k]||0),0)+' '+([...units][0]||'')}
+/* steps of a flow */
+function flowSteps(){const t=pic.tile;
+ if(t==='horns')return['kind','type','dbi','qty'];
+ if(t==='cups')return['type','conn','qty'];
+ if(t==='cons')return pic.item==='belt'?['item','belt','qty']:['item','qty'];
+ if(t==='other')return['item','qty'];
+ return['qty']}
+function flowStep(){const st=flowSteps();return st[Math.min(pic.step||0,st.length-1)]}
+function flowKey(){const t=pic.tile;
+ if(t==='horns')return pic.typeId&&pic.dbi!=null&&pic.kind?pic.typeId+'|'+pic.dbi+'|'+pic.kind:null;
+ if(t==='cups')return pic.typeId&&pic.conn!=null?pic.typeId+'|'+pic.conn+'|cup':null;
+ if(t==='cons'){if(pic.item==='belt')return pic.belt;return pic.item}
+ if(t==='other')return pic.item;
+ if(t==='mesh')return (D.shared||[]).some(p=>p.id==='mesh')?'mesh':null;
+ return null}
+function ghzLabel(t){return String(t.name||t.id).replace(/\s*ГГц\s*/,'')+' ГГц'}
+function snap(){return{sprut:1,view,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false}}
+function navPush(){history.pushState(snap(),'')}
+function navReplace(){history.replaceState(snap(),'')}
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
+function openTile(id){const t=tileById(id);if(!t)return;
+ if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
+ pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='tile';navPush();render();scrollTo(0,0)}
+function startFlow(mode){pic={...pic,mode,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
+function pickStep(field,val){pic[field]=val;pic.err='';pic.done='';
+ if(field==='item'&&val!=='belt')pic.belt=null;
+ pic.step=(pic.step||0)+1;if(flowStep()==='qty')pic.qty=1;navPush();render();scrollTo(0,0)}
+function goBack(){if(history.state&&history.state.sprut&&history.length>1){history.back();return}
+ view='home';pic.tile=null;render()}
+function setQty(v){v=Math.floor(+v);if(!(v>=1))v=1;pic.qty=v;pic.err='';const el=$('#pq_qty');if(el&&+el.value!==v)el.value=v}
+function qtyDelta(d){setQty((pic.qty||1)+d)}
+async function confirmFlow(){const k=flowKey();if(!k){pic.err='Сначала выберите позицию';return render()}
+ const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;
+ if(!(q>0)){pic.err='Укажите количество больше нуля';pic.done='';return render()}
+ try{await FB.manualMove(k,q,pic.mode==='out'?'out':'in');
+  const nm=partName(D,k),u=partUnit(D,k);
+  pic.done=(pic.mode==='out'?'Списано: ':'Добавлено: ')+nm+' — '+q+' '+u+'. Теперь на складе '+(D.stock[k]||0)+' '+u;pic.err='';pic.qty=1}
+ catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done=''}
+ render()}
+function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible()?liveShortfalls(D).length:0;
+ if(!low&&!buys)return'';
+ const parts=[];if(low)parts.push('Мало на складе: '+low+' позиц.');if(buys)parts.push('Докупить по заказам: '+buys+' позиц.');
+ return`<button class="home-alert" id="homeAlert" onclick="go('inv')">${esc(parts.join(' · '))} ›</button>`}
+function picHomeView(){return`${homeAlertLine()}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
+function backBtn(){return`<button class="backbtn" id="backBtn" onclick="goBack()">← Назад</button>`}
+function tileView(){const t=tileById(pic.tile)||TILES[0];const tot=tileTotal(t.id);
+ return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle">${esc(t.label)}</div>${tot?`<div class="small">Всего на складе: ${esc(tot)}</div>`:''}</div></div>
+<div class="bigpair"><button class="bigbtn add" id="btnAdd" onclick="startFlow('in')">Добавить</button><button class="bigbtn out" id="btnOut" onclick="startFlow('out')">Списать</button></div></div>`}
+function chips(list){return`<div class="bigchips">${list.map(([v,lab,sub])=>`<button class="bigchip" data-val="${esc(String(v))}" onclick="pickStep('${sub}',${typeof v==='string'?`'${v}'`:v})">${esc(lab)}</button>`).join('')}</div>`}
+function flowView(){const t=tileById(pic.tile)||TILES[0];const st=flowStep();const out=pic.mode==='out';
+ let body='',title='';
+ if(st==='kind'){title='Что именно?';body=`<div class="bigpair col"><button class="bigbtn" onclick="pickStep('kind','blank')">Части рупора</button><button class="bigbtn" onclick="pickStep('kind','horn')">Готовый рупор</button></div>`}
+ else if(st==='type'){title='Диапазон (ГГц)';body=chips(D.types.map(x=>[x.id,ghzLabel(x),'typeId']))}
+ else if(st==='dbi'){const ty=D.types.find(x=>x.id===pic.typeId)||{dbis:[]};title='Усиление (дБи)';body=chips((ty.dbis||[]).map(d=>[d,d+' дБи','dbi']))}
+ else if(st==='conn'){const ty=D.types.find(x=>x.id===pic.typeId)||{conns:[]};title='Сколько разъёмов?';body=chips((ty.conns||[]).map(c=>[c,c+' разъём.','conn']))}
+ else if(st==='item'){if(pic.tile==='cons'){title='Что именно?';const its=[['belt','Лента'],['paint','Краска'],['primer','Грунт']].filter(([id])=>id==='belt'?belts().length:(D.shared||[]).some(p=>p.id===id));
+   body=`<div class="bigpair col">${its.map(([id,l])=>`<button class="bigbtn" data-val="${id}" onclick="pickStep('item','${id}')">${l}</button>`).join('')}</div>`}
+  else{title='Что именно?';body=chips(otherItems().map(p=>[p.id,p.name,'item']))}}
+ else if(st==='belt'){title='Тип ленты';body=chips(belts().map(p=>[p.id,p.name.replace(/^Лента для шлифмашинки\s*/,''),'belt']))}
+ else{const k=flowKey();title=out?'Сколько списать?':'Сколько добавить?';
+  if(!k){body=`<div class="msg e">Позиция не найдена. ${me().admin?'Администратору: нажмите «Обновить схему и сиды» в «Ещё».':'Попросите администратора обновить склад.'}</div>`}
+  else{const have=D.stock[k]||0,u=partUnit(D,k);
+   body=`<div class="selname" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${have<=0?'zero':''}">${have} ${esc(u)}</b></div>
+<div class="qtyrow"><button class="qtyb" id="qMinus" onclick="qtyDelta(-1)" aria-label="меньше">−</button><input id="pq_qty" type="number" inputmode="numeric" min="1" step="1" value="${pic.qty||1}" oninput="pic.qty=Math.floor(+this.value)||0;pic.err=''"><button class="qtyb" id="qPlus" onclick="qtyDelta(1)" aria-label="больше">+</button></div>
+<div class="qtyunit">${esc(u)}</div>
+${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
+<button class="bigbtn confirm ${out?'out':'add'}" id="flowConfirm" onclick="confirmFlow()">${out?'Списать':'Добавить'}</button>`}}
+ const crumb=[t.label,out?'Списать':'Добавить'];
+ if(pic.tile==='horns'&&pic.kind&&st!=='kind')crumb.push(pic.kind==='blank'?'Части рупора':'Готовый рупор');
+ if(pic.typeId&&st!=='type'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty)crumb.push(ghzLabel(ty))}
+ if(pic.dbi!=null&&st!=='dbi')crumb.push(pic.dbi+' дБи');
+ if(pic.conn!=null&&st!=='conn')crumb.push(pic.conn+' разъём.');
+ return`<div class="tilepage flow">${backBtn()}<div class="crumb">${esc(crumb.join(' · '))}</div><h2 class="steptitle">${title}</h2>${body}</div>`}
+function menuHtml(){if(!menuOpen)return'';
+ const items=[['today','Сегодня (сводка)'],['orders','Заказы'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
+ return`<div class="menu-bg" onclick="menuOpen=false;render()"></div><div class="menu-pop" id="menuPop">${items.map(([v,l])=>`<button onclick="menuGo('${v}')">${l}</button>`).join('')}<button onclick="logout()">Выйти</button></div>`}
+function menuGo(v){menuOpen=false;if(v==='orders'){showForm=false}view=v;navPush();render();scrollTo(0,0)}
+function go(v){menuOpen=false;const before=view;const r=goInner(v);if(view!==before||true)navPush();return r}
+function goInner(v){if(v==='order'){view='orders';showForm=true}else if(v==='hist'){view='orders';oChip='done';showForm=false}else{view=v;if(v==='orders')showForm=false}render();scrollTo(0,0)}
 function rowP(k,label,extra,acts){const bits=stockBits(D,k);
  const qty=`<span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span>`;
  const act=acts||`<button onclick="adjDlg('${k}')">Изменить</button>`;
@@ -783,7 +961,20 @@ function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'
 function histView(){oChip='done';view='orders';showForm=false;return ordersView()}
 function logCard(){return`<div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход, отгрузки и корректировки — отдельно.</p>
 ${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений — они появятся после прихода, отгрузки или правки остатка.</p>'}</div>`}
-function setView(){const body=clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+function beltAdminCard(){const mesh=(D.shared||[]).find(p=>p.id==='mesh');const bs=belts();
+ return`<div class="card" id="beltAdmin"><h2>Сетка и ленты для шлифмашинки</h2>
+${mesh?`<div class="row"><span>Сетка · единица</span><input style="margin:0;width:90px" value="${esc(mesh.unit)}" onchange="pSet('','mesh','unit',this.value)"></div>`:'<p class="small">Сетка появится после обновления схемы.</p>'}
+<h3>Типы ленты</h3>${bs.map(p=>`<div class="row"><input style="margin:0" value="${esc(p.name)}" onchange="beltRename('${p.id}',this.value)"><span class="small" style="flex:0 0 auto">${D.stock[p.id]||0} ${esc(p.unit)}</span></div>`).join('')||'<p class="small">Типов пока нет.</p>'}
+<form onsubmit="beltAdd();return false"><div class="line"><input id="beltNew" placeholder="Новый тип, например P150" style="margin:0"><button class="p" style="flex:0 0 auto">Добавить тип</button></div></form>
+<p class="small">Переименование меняет только название, остаток сохраняется. Единицу ленты можно поменять в «Состав» → «Общие».</p></div>`}
+function beltRename(id,v){v=v.trim();if(!v)return render();const p=(D.shared||[]).find(x=>x.id===id);if(!p)return;p.name=v;saveCfg()}
+function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажите тип ленты');return render()}
+ const name=/^лента/i.test(raw)?raw:'Лента для шлифмашинки '+raw;
+ if(belts().some(p=>p.name.toLowerCase()===name.toLowerCase())){bad('Такой тип уже есть');return render()}
+ let id='belt_'+raw.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(id==='belt_'||(D.shared||[]).some(p=>p.id===id))id='belt_'+Date.now().toString(36);
+ D.shared.push({id,name,unit:(belts()[0]||{}).unit||'шт',qty:0});D.stock[id]=D.stock[id]||0;if(D.thr[id]==null)D.thr[id]=0;
+ saveCfg();ok('Тип ленты добавлен');render()}
+function setView(){const body=clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}

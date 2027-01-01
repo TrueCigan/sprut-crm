@@ -121,6 +121,7 @@ W.FB={err,email,
   ME={login:l.trim(),name:l.trim(),admin:true,active:true,uid:c.user.uid};U=ME.login;STATUS='ready';unsub();startSync()}finally{BOOTING=false}},
  order(lines,meta){return withTimeout(txStock((d,s)=>{d.orders=[{id:(s.next||1)-1}];const r=placeOrder(d,lines,U,meta);d.orders=d.orders.filter(o=>o.lines);d._next=(r.id||r)+1;return r}))},
  adjust(k,v,m,note){return withTimeout(txStock(d=>adjust(d,k,v,m,U,note)))},
+ manualMove(k,q,dir){return withTimeout(txStock(d=>manualMove(d,k,q,dir,U)))},
  async applyInventory(map){if(!me().admin)throw Error('Только администратор');
   return withTimeout(F.runTransaction(db,async tx=>{const s=(await tx.get(R.stock)).data()||{stock:{},next:1};
    const stock={...s.stock};const ts=new Date().toISOString();const logs=[];let changed=0;
