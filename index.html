@@ -139,6 +139,101 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 @media(max-width:1023px){.shell>main{width:100%;min-width:0}.shell>main .msg{overflow-wrap:anywhere}}
 #recon-0101{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}.rj-table{width:100%;table-layout:fixed;font-size:13px}.rj-table th,.rj-table td{padding:8px 4px;overflow-wrap:anywhere}.rj-table th:first-child{width:36%}.rj-table th:last-child{width:22%}.rj-table button{padding:4px;min-height:40px;width:100%;font-size:12px;font-weight:700}.rj-all{min-height:64px;font-size:19px;margin:12px 0;white-space:normal}.rj-preview{border:2px solid var(--ink);border-radius:12px;padding:10px;margin:12px 0;scroll-margin-top:80px}.rj-preview .line{margin-top:10px}#recon-0101 summary{cursor:pointer;font-weight:700;margin-top:14px}#recon-0101 ul{padding-left:20px}#recon0101Home{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.rj-table,.rj-table tbody{display:block;width:100%}.rj-table thead{display:none}.rj-table tr{display:grid;grid-template-columns:1fr 1fr 1.15fr;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;gap:2px 4px}.rj-table td{display:block;border:0;padding:2px 0;overflow-wrap:normal;font-size:14px;min-width:0}.rj-table td:first-child{grid-column:1/-1;font-weight:650;overflow-wrap:anywhere}.rj-table td:nth-child(2)::before{content:"В приложении";display:block;font-size:11px;color:var(--mut);font-weight:500}.rj-table td:nth-child(3)::before{content:"В таблице";display:block;font-size:11px;color:var(--mut);font-weight:500}.rj-preview .rj-table td:nth-child(4)::before{content:"Изменение";display:block;font-size:11px;color:var(--mut)}.rj-table button{font-size:13px;white-space:nowrap}.rj-preview{padding:8px}}
+
+/* orders and clients */
+.crmshell main{display:flex;flex-direction:column;padding:8px 10px 16px;max-width:none;width:100%}
+.crm{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;color:#111;font-weight:650}
+.crm>*{flex-shrink:0}
+.crm h1{font-size:30px;line-height:1.1;font-weight:900;margin:0;overflow-wrap:anywhere;letter-spacing:-.4px}
+.crm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.crm .backbtn{border:2px solid #111;color:#111;background:#fff;min-height:50px}
+.crm .crm-tomenu{background:none;border:0;font-size:17px;font-weight:800;text-decoration:underline;padding:0 8px}
+.crm-menu{padding:0}
+.crm-menu .crm-top{justify-content:flex-start;flex-wrap:nowrap}
+.crm-menu h1{font-size:23px}
+.crm-grid{flex:1!important;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
+.crm .crm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;padding:12px 8px;background:#fff;color:#111;border:2px solid #111;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.08);text-align:center}
+.crm-icon{display:block;width:clamp(64px,24vw,112px);height:clamp(64px,24vw,112px);min-height:32px;flex:0 1 auto}
+.crm-tiletext{display:flex;flex-direction:column;gap:5px;min-width:0}
+.crm-tilelabel{font-size:clamp(22px,6vw,30px);line-height:1.05;font-weight:900;letter-spacing:-.4px}
+.crm-tilesub{font-size:14px;font-weight:650;color:#444}
+.crm button:active{transform:scale(.985)}
+.crm input,.crm textarea,.crm select{border:2px solid #111;border-radius:16px;min-height:54px;margin:0;padding:10px 14px;font-size:18px;font-weight:650;background:#fff;color:#111}
+.crm textarea{min-height:88px}
+.crm .crm-btn{display:block;width:100%;min-height:58px;padding:10px 14px;border:2px solid #111;border-radius:18px;background:#fff;color:#111;font-size:19px;font-weight:850;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.05)}
+.crm .crm-btn.primary{background:#111;color:#fff}
+.crm .crm-btn.big{min-height:74px;font-size:25px;border-radius:22px}
+.crm .crm-btn:disabled{opacity:.45}
+.crm-list{display:flex;flex-direction:column;gap:10px}
+.crm .crm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:88px;text-align:left;padding:14px 16px;background:#fff;color:#111;border:2px solid #111;border-radius:20px;font-size:16px;line-height:1.3}
+.crm-rowmain{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1;overflow-wrap:anywhere}
+.crm-rowmain>b,.crm-orderhead>b{font-size:22px;line-height:1.15;font-weight:900}
+.crm-arrow{font-size:34px;font-weight:800;line-height:1}
+.crm-orderhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.crm-num{font-weight:800;white-space:nowrap}
+.crm .crm-red{color:#c62828!important;font-weight:850}
+.crm-strong{font-weight:850}
+.crm h3.crm-group{font-size:21px;text-transform:none;letter-spacing:0;color:#111;font-weight:900;margin:8px 0 0}
+.crm-empty,.crm-card{background:#fff;border:2px solid #111;border-radius:20px;padding:16px;overflow-wrap:anywhere}
+.crm-card{display:flex;flex-direction:column;gap:10px}
+.crm-card:empty{display:none}
+.crm details.crm-card{display:block}
+.crm summary{cursor:pointer;font-size:19px;font-weight:850}
+.crm details>*+*{margin-top:10px}
+.crm-label{display:block;font-size:14px;font-weight:750;color:#444;margin-bottom:2px}
+.crm .crm-big{font-size:22px;font-weight:900}
+.crm-pre{white-space:pre-wrap}
+.crm a{color:#111;font-weight:800}
+.crm .crm-link{background:none;border:0;padding:0;text-align:left;font-size:23px;font-weight:900;text-decoration:underline;min-height:36px}
+.crm-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crm .crm-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:100px;padding:12px 8px;border:2px solid #111;border-radius:20px;background:#fff;color:#111;font-size:25px;font-weight:900;line-height:1.1}
+.crm .crm-choice small{font-size:14px;line-height:1.25;font-weight:650;color:#444}
+.crm .crm-choice.selected{background:#111;color:#fff}
+.crm .crm-choice .crm-white{color:#fff}
+.crm-crumb{font-size:16px;font-weight:750;color:#444}
+.crm-qty{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;gap:10px}
+.crm .crm-qty button{font-size:42px;font-weight:900;border:2px solid #111;border-radius:20px;background:#fff;padding:0}
+.crm #crmQty{font-size:44px;font-weight:900;text-align:center;min-height:90px}
+.crm-presets,.crm-filters{display:flex;gap:8px}
+.crm .crm-presets button,.crm .crm-filters button{flex:1;min-width:0;min-height:52px;border:2px solid #111;border-radius:14px;background:#fff;color:#111;font-size:17px;font-weight:800;padding:4px}
+.crm .crm-filters button{font-size:14px}
+.crm .crm-filters button.selected{background:#111;color:#fff}
+.crm table{table-layout:fixed;font-size:15px;width:100%}
+.crm th,.crm td{padding:8px 4px;border-bottom:1px solid #ddd;overflow-wrap:anywhere;color:#111}
+.crm td:first-child,.crm th:first-child{width:49%;padding-left:0}
+.crm th{font-size:12px;color:#444;text-transform:none;letter-spacing:0}
+.crm-muted{font-size:14px;color:#444;margin:0}
+.crm .crm-warning table{font-weight:700}
+.crm-error{font-weight:850;color:#c62828;font-size:18px}
+.crm-line,.crm-shipline{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #ddd;padding-top:10px;font-size:18px}
+.crm .crm-remove{flex:0 0 46px;min-height:46px;border:2px solid #111;border-radius:12px;background:#fff;padding:0;font-size:18px;font-weight:800}
+.crm .crm-shipline input{width:90px;flex:0 0 90px;text-align:center;font-size:24px}
+.crm .crm-cancel{color:#c62828}
+.crm-actions{display:flex;flex-direction:column;gap:10px}
+.crm .chip{font-size:14px;border:1.5px solid #111;color:#111;background:#fff}
+.crmshell main>.msg{width:100%;max-width:720px;margin:4px auto 10px;background:#fff;border:2px solid #111;color:#111}
+.crmshell main>.msg.e{color:#c62828}
+@media(min-width:600px){.crm-menu .crm-top{flex-wrap:wrap}.crm-menu h1{font-size:32px;width:100%}}
+@media(min-width:1024px){
+ .crmshell main{padding:20px 32px 28px}
+ .crm{max-width:900px;gap:16px}
+ .crmshell main>.msg{max-width:900px}
+ .crm.crm-menu{max-width:1100px}
+ .crm-grid{gap:22px}
+ .crm-icon{width:min(22vh,180px);height:min(22vh,180px)}
+ .crm-tilelabel{font-size:36px}.crm-tilesub{font-size:17px}
+ .crm h1{font-size:36px}
+ .crm-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:700px) and (max-width:1023px){.crm-icon{width:54px;height:54px}.crm-tilelabel{font-size:21px}.crm-grid{gap:8px}}
+@media(orientation:landscape) and (max-height:520px){.crm-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}.crm-tilelabel{font-size:18px}}
+.crm table{table-layout:auto}
+.crm th,.crm td{overflow-wrap:normal;word-break:normal}
+.crm td:first-child,.crm th:first-child{width:auto;overflow-wrap:break-word}
+.crm table th,.crm table td{text-align:center}
+.crm table th:first-child,.crm table td:first-child{text-align:left}
+.crm .backbtn{white-space:nowrap;flex-shrink:0}
+@media(max-width:370px){.crm .backbtn{padding:0 12px;font-size:18px}.crm-menu .crm-top{gap:8px}.crm-menu h1{font-size:20px}}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -745,8 +840,8 @@ function cls(k){const v=D.stock[k]||0;return v<=0?'zero':v<=(D.thr[k]||0)?'low':
 function isDesk(){return window.matchMedia('(min-width:1024px)').matches}
 let DESK=isDesk();
 window.addEventListener('resize',()=>{const d=isDesk();if(d!==DESK){DESK=d;if(typeof U!=='undefined'&&U&&typeof D!=='undefined'&&D)render()}});
-const NAV_ITEMS=[['home','Главная'],['orders','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
-function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',set:'Ещё'})[view]||'SPRUT·CRM'}
+const NAV_ITEMS=[['home','Главная'],['crm','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
+function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',crm:'Заказы и клиенты',set:'Ещё'})[view]||'SPRUT·CRM'}
 function closePanel(){if(showForm)showForm=false;if(orderOpen&&isDesk())orderOpen=null;if(shipDlg)shipDlg=null;render()}
 function drawerHtml(inner){if(!inner)return'';return`<div class="drawer-bg" onclick="closePanel()"></div><aside class="drawer" id="drawer"><div class="line" style="margin-bottom:12px"><span class="page-title">Панель</span><button style="flex:0 0 44px;min-height:40px" onclick="closePanel()">✕</button></div>${inner}</aside>`}
 function panelHtml(){if(!isDesk())return'';
@@ -771,8 +866,9 @@ if(STATUS==='noconfig'){a.innerHTML='<main><div class="card msg e" style="margin
 if(!U||!D){a.innerHTML=authView();flash='';return}
 if(!lines.length){const v=listVariants(D)[0];lines=[{variant:v?v.id:'3-4|14|1',qty:1}]}
 const picScreen=view==='home'||view==='tile'||view==='flow';
-a.innerHTML=`${panelHtml()}<div class="shell${picScreen?' picshell':''}"><header><b class="brand-mob">SPRUT·CRM</b><span class="page-title desk-only">${pageTitle()}</span><span class="small hdr-right"><button class="menubtn" id="menuBtn" onclick="menuOpen=!menuOpen;render()">☰ Меню</button><span class="hdr-user">${esc(me().name)}${me().admin?' (админ)':''}</span> <button class="logoutbtn" onclick="logout()" style="min-height:36px">Выйти</button></span></header>${menuHtml()}<main>${picScreen?migCompact():migBanner()}${picScreen?'':buyAlert}${Date.now()-FT<5000?flash:''}${({home:picHomeView,today:homeView,tile:tileView,flow:flowView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView})[view]()}</main>
-<nav>${NAV_ITEMS.map(([v,lab])=>`<button class="${view===v||(v==='orders'&&(view==='order'||view==='hist'))?'on':''}" onclick="go('${v}')">${lab}</button>`).join('')}</nav></div>`;
+const crmScreen=view==='crm';
+a.innerHTML=`${panelHtml()}<div class="shell${picScreen?' picshell':''}${crmScreen?' crmshell':''}"><header><b class="brand-mob">SPRUT·CRM</b><span class="page-title desk-only">${pageTitle()}</span><span class="small hdr-right"><button class="menubtn" id="menuBtn" onclick="menuOpen=!menuOpen;render()">☰ Меню</button><span class="hdr-user">${esc(me().name)}${me().admin?' (админ)':''}</span> <button class="logoutbtn" onclick="logout()" style="min-height:36px">Выйти</button></span></header>${menuHtml()}<main>${picScreen||crmScreen?migCompact():migBanner()}${picScreen||crmScreen?'':buyAlert}${Date.now()-FT<5000?flash:''}${({home:picHomeView,today:homeView,tile:tileView,flow:flowView,inv:invView,weld:weldView,order:orderView,orders:ordersView,hist:histView,set:setView,crm:crmView})[view]()}</main>
+<nav>${NAV_ITEMS.map(([v,lab])=>`<button class="${view===v||((v==='crm'||v==='orders')&&(view==='order'||view==='orders'||view==='hist'))?'on':''}" onclick="go('${v}')">${lab}</button>`).join('')}</nav></div>`;
  if(weldScroll){weldScroll=false;const el=$('#wdlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),0)}
  if(U&&D&&!(history.state&&history.state.sprut))navReplace();
  if(adjKey){const el=$('#adlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}}
@@ -903,10 +999,10 @@ function flowKey(){const t=pic.tile;
  if(t==='mesh')return (D.shared||[]).some(p=>p.id==='mesh')?'mesh':null;
  return null}
 function ghzLabel(t){return String(t.name||t.id).replace(/\s*ГГц\s*/,'')+' ГГц'}
-function snap(){return{sprut:1,view,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false}}
+function snap(){return{sprut:1,view,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false,...(typeof crm!=='undefined'?{crm:JSON.parse(JSON.stringify(crm)),cw:cw?JSON.parse(JSON.stringify(cw)):null}:{})}}
 function navPush(){history.pushState(snap(),'')}
 function navReplace(){history.replaceState(snap(),'')}
-window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;if(s.crm){crm=JSON.parse(JSON.stringify(s.crm));if(s.cw)cw=JSON.parse(JSON.stringify(s.cw))}pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
 function openTile(id){const t=tileById(id);if(!t)return;
  if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
  pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
@@ -999,11 +1095,11 @@ ${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.don
  if((st==='qty'||st==='aqty'||st==='confirm')&&pic.mode)crumb.push(out?'Списать':'Добавить');
  return`<div class="tilepage flow">${backBtn()}<div class="crumb">${esc(crumb.join(' · '))}</div><h2 class="steptitle">${title}</h2>${body}</div>`}
 function menuHtml(){if(!menuOpen)return'';
- const items=[['today','Сегодня (сводка)'],['orders','Заказы'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
+ const items=[['today','Сегодня (сводка)'],['crm','Заказы и клиенты'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
  return`<div class="menu-bg" onclick="menuOpen=false;render()"></div><div class="menu-pop" id="menuPop">${items.map(([v,l])=>`<button onclick="menuGo('${v}')">${l}</button>`).join('')}<button onclick="logout()">Выйти</button></div>`}
-function menuGo(v){menuOpen=false;if(v==='orders'){showForm=false}view=v;navPush();render();scrollTo(0,0)}
+function menuGo(v){menuOpen=false;if(['orders','crm','order','hist'].includes(v)){go(v);return}view=v;navPush();render();scrollTo(0,0)}
 function go(v){menuOpen=false;const before=view;const r=goInner(v);if(view!==before||true)navPush();return r}
-function goInner(v){if(v==='order'){view='orders';showForm=true}else if(v==='hist'){view='orders';oChip='done';showForm=false}else{view=v;if(v==='orders')showForm=false}render();scrollTo(0,0)}
+function goInner(v){if(v==='orders'||v==='crm'){crmEnter('menu')}else if(v==='order'){crmEnter('new')}else if(v==='hist'){crmEnter('history');crm={stack:[{p:'menu'},{p:'history'}]}}else{view=v}render();scrollTo(0,0);const m=document.querySelector('main');if(m&&view==='crm')m.scrollTop=0}
 function rowP(k,label,extra,acts){const bits=stockBits(D,k);
  const qty=`<span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span>`;
  const act=acts||`<button onclick="adjDlg('${k}')">Изменить</button>`;
@@ -1243,7 +1339,8 @@ function tipsHtml(){const done=new Set(dismissedTips());const left=TIPS.filter(t
  const t=left[0];
  return`<div class="tip" id="firstTips"><b>Подсказка ${TIPS.length-left.length+1} из ${TIPS.length}: ${esc(t.title)}</b><p style="margin:6px 0">${esc(t.text)}</p>
 <div class="acts"><button class="p" onclick="dismissTip('${t.id}')">Понятно</button><button onclick="dismissTip('*')">Пропустить все</button></div></div>`}
-function openOrder(oid,chip){view='orders';showForm=false;oChip=chip||'open';orderOpen=oid;shipDlg=null;render();const el=$('#ord_'+oid);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}
+function openOrder(oid,chip){const o=(D.orders||[]).find(x=>x._id===oid);if(o){view='crm';menuOpen=false;shipDlg=null;crm={stack:[{p:'menu'},{p:isOpenOrder(o)?'active':'history'},{p:'order',id:oid}]};navPush();render();crmScroll();return}
+ view='orders';showForm=false;oChip=chip||'open';orderOpen=oid;shipDlg=null;render();const el=$('#ord_'+oid);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}
 async function doStartWork(oid){try{await FB.startWork(oid);ok('Заказ в работе')}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 function homeView(){const tips=tipsHtml();
  const open=(D.orders||[]).filter(isOpenOrder);
@@ -1407,4 +1504,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 <script src="xlsx-import-20261208.js" charset="utf-8"></script>
 <script src="recon-20270101.js" charset="utf-8"></script>
 <script src="export.js" charset="utf-8"></script>
+<script src="crm.js" charset="utf-8"></script>
 <script type="module" src="db.js"></script></body></html>
