@@ -258,6 +258,15 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 .pr-readonly{display:block;font-size:18px;color:#111}
 @media(min-width:1024px){.pr-page{max-width:1100px}.pr-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 @media(max-width:370px){.crm-priceedit{grid-template-columns:110px minmax(0,1fr);gap:8px}.pr-sum{font-size:16px}.crm-total-value,.crm-total-review .crm-total-value{font-size:38px}.pr-row{grid-template-columns:1fr;gap:4px}.pr-row>b{font-size:15px}}
+.inv-controls{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
+.inv-buttons{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.inv-btn,.crm .inv-btn{display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:100%;min-height:38px;padding:6px 12px;border:1.5px solid #111;border-radius:10px;background:#fff;color:#111;font-size:14px;font-weight:750;line-height:1.2;box-shadow:none;text-align:center}
+.crm .inv-btn.inv-yes{background:#111;color:#fff}
+.inv-confirm{width:100%;border:1.5px solid #111;border-radius:12px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px;font-size:15px;overflow-wrap:anywhere}
+.inv-error,.crm .inv-error{color:#c62828;font-size:15px;font-weight:750;overflow-wrap:anywhere}
+.inv-success{font-size:15px;font-weight:800;color:#111;overflow-wrap:anywhere}
+.inv-history,.inv-small{font-size:13px;color:#444;overflow-wrap:anywhere}
+.inv-issuer{border-top:1px solid #ddd;padding:10px 0;overflow-wrap:anywhere}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -284,6 +293,20 @@ const ND='nd';
 function archived34(d,k){const p=String(k||'').split('|');if(p.length!==3||p[0]!=='3-4'||!['horn','blank'].includes(p[2])||isND(p[1]))return false;
  const t=((d&&d.types)||[]).find(x=>x.id==='3-4');return !!t&&noDbiType(t)}
 function liveHornDbi(d,typeId,dbi){if(typeId==='3-4'){const t=((d&&d.types)||[]).find(x=>x.id==='3-4');if(t&&noDbiType(t))return ND}return dbi}
+function retiredVariant(typeId,dbi){
+ if((typeId==='6-7'||typeId==='7-8')&&Number(dbi)===16)return true;
+ return typeId==='8-9'&&Number(dbi)!==18;
+}
+function retiredStockKey(k){const p=String(k||'').split('|');return p.length===3&&['horn','blank'].includes(p[2])&&retiredVariant(p[0],p[1])}
+function archivedCatalogKey(d,k){return archived34(d,k)||retiredStockKey(k)}
+function catalogNeedsArchive(types){return(types||[]).some(t=>['6-7','7-8','8-9'].includes(t.id)&&((t.dbis||DEFAULT_DBIS).some(d=>retiredVariant(t.id,d))||(t.id==='8-9'&&!(t.dbis||[]).some(d=>Number(d)===18))))}
+function catalogTypes(types){return(types||[]).map(t=>{
+ if(!catalogNeedsArchive([t]))return t;
+ const old=t.dbis||DEFAULT_DBIS,removed=old.filter(d=>retiredVariant(t.id,d)).map(String);
+ return{...t,dbis:t.id==='8-9'?[18]:old.filter(d=>!retiredVariant(t.id,d)),
+  archivedDbis:[...new Set([...(t.archivedDbis||[]).map(String),...removed])].sort((a,b)=>+a-+b)};
+})}
+function checkActiveVariant(typeId,dbi){if(retiredVariant(typeId,dbi))throw Error('Вариант '+typeId+' ГГц, '+dbi+' дБи больше не производится');}
 function schema15Missing(d){const t=(d.types||[]).find(x=>x.id==='3-4');if(!t)return false;
  return !noDbiType(t)||d.stock['3-4|'+ND+'|horn']==null||d.stock['3-4|'+ND+'|blank']==null}
 
@@ -322,7 +345,7 @@ TYPES.forEach(t=>{if(t==='10-12'||t==='3-4'){DEFAULT_DBIS.forEach(dbi=>{delete s
 stock['5-6|19.5|horn']=0;thr['5-6|19.5|horn']=10;stock['5-6|19.5|blank']=0;thr['5-6|19.5|blank']=0;stock['5-6|VTX|cup']=0;thr['5-6|VTX|cup']=5;
 Object.assign(stock,{mesh:0,belt_p60:0,belt_p320:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:7.5,paint:2});
 Object.assign(stock,{conn_56:0,conn_68:0,conn_89:0});Object.assign(thr,{conn_56:5,conn_68:5,conn_89:5,m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:2.5,paint:2.5});
-return{schema:15,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',connItem:DEFAULT_CONN_MAP[t],dbis:(t==='10-12'||t==='3-4')?[ND]:t==='5-6'?[...DEFAULT_DBIS,19.5].sort((a,b)=>a-b):[...DEFAULT_DBIS],conns:[...DEFAULT_CONNS],parts:[]})),
+return{schema:15,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',connItem:DEFAULT_CONN_MAP[t],dbis:(t==='10-12'||t==='3-4')?[ND]:t==='5-6'?[...DEFAULT_DBIS,19.5].sort((a,b)=>a-b):t==='8-9'?[18]:[...DEFAULT_DBIS].filter(d=>!retiredVariant(t,d)),conns:[...DEFAULT_CONNS],parts:[]})),
  shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:4},{id:'cma',name:'CMA разъём',unit:'шт',qty:0,archived:true},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0,archived:true},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0,archived:true},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0,archived:true},...CONN_ITEMS_V14.map(x=>({...x})),{id:'cap',name:'Заглушка',unit:'шт',qty:0},{id:'primer',name:'Грунт',unit:'бал.',qty:0.05},{id:'paint',name:'Краска',unit:'бал.',qty:0.1},...NEW_ITEMS_V11.filter(x=>x.id==='mesh'||x.id==='belt_p60').map(x=>({...x})),{id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
@@ -333,7 +356,7 @@ function needsMigCore12(d){if(!d||!d.types||!d.types.length)return false;if(!d.s
  if(d.shared.some(p=>p.id==='bush'))return true;if(!d.shared.some(p=>p.id==='cap'))return true;
  if(d.types.some(t=>(t.parts||[]).some(p=>p.id==='cap'||p.id==='horn'||p.id==='cup')))return true;
  if(Object.keys(d.stock||{}).some(k=>{const p=k.split('|');return (p.length===4&&p[3]==='cup')||(p.length===2&&p[1]==='cap')}))return true;
- if(d.types.some(t=>!t.dbis||!t.conns||(t.id!=='10-12'&&!(t.id==='3-4'&&noDbiType(t))&&DEFAULT_DBIS.some(x=>!(t.dbis||[]).includes(x)))))return true;
+ if(d.types.some(t=>!t.dbis||!t.conns||(t.id!=='10-12'&&!(t.id==='3-4'&&noDbiType(t))&&DEFAULT_DBIS.some(x=>!retiredVariant(t.id,x)&&!(t.dbis||[]).includes(x)))))return true;
  if(d.types.some(t=>(t.dbis||DEFAULT_DBIS).some(dbi=>d.stock[t.id+'|'+dbi+'|blank']==null)))return true;
  if(!d.weldingSeeded)return true;
  return false}
@@ -598,7 +621,7 @@ function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<13||schema13Missing(d)){const r=migrateV13(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<14||schema14Missing(d)){const r=migrateV14(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<15||schema15Missing(d)){const r=migrateV15(d);notes.push(...r.notes)}
- return{notes:[...new Set(notes)]}}
+ d.types=catalogTypes(d.types);return{notes:[...new Set(notes)]}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){return connItemFor(typeId,d)}
 function sharedLocked(p){return !!p&&(['cap',...OLD_CMA_IDS].includes(p.id)||isConnItem(p))}
@@ -662,7 +685,7 @@ function typeHasActivity(d,typeId){const t=(d.types||[]).find(x=>x.id===typeId);
   for(const c of (t.conns||[])){if((d.stock[typeId+'|'+c+'|cup']||0)>0)return true}
   for(const p of (t.parts||[])){if((d.stock[typeId+'|'+p.id]||0)>0)return true}
   return false}
-function keyInUse(d,k){if(archived34(d,k))return false;const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
+function keyInUse(d,k){if(archivedCatalogKey(d,k))return false;const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
   if(f.kind==='blank'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi);return stock>0||exp>0||w>0}
   if(f.kind==='horn'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi),m=d.stock[blankKey(typeId,f.dbi)]||0;return stock>0||exp>0||w>0||m>0||demand}
   if(f.kind==='cup')return (d.stock[k]||0)>0||demand||typeHasActivity(d,typeId);
@@ -724,7 +747,7 @@ function requirements(d,lines,original=false){const r={};const vb=d.vbom||{horn:
   (t.parts||[]).forEach(p=>{const k=typeId+'|'+p.id;r[k]=(r[k]||0)+(+p.qty||0)*q});
   (d.shared||[]).forEach(p=>{const sq=sharedQty(p,conn,typeId,d);if(sq>0)r[p.id]=(r[p.id]||0)+sq*q})});
  return Object.keys(r).filter(k=>r[k]>0).map(k=>({key:k,need:r[k],have:d.stock[k]||0,short:Math.max(0,r[k]-(d.stock[k]||0))}))}
-function placeOrder(d,lines,user,meta){meta=meta||{};const req=requirements(d,lines);if(!req.length)throw Error('Пустой заказ');
+function placeOrder(d,lines,user,meta){meta=meta||{};lines.filter(l=>+l.qty>0).forEach(l=>{const p=parseVariant(l);checkActiveVariant(p.typeId,p.dbi)});const req=requirements(d,lines);if(!req.length)throw Error('Пустой заказ');
  if(!meta.clientId&&!meta.clientName)throw Error('Выберите клиента');if(!meta.deadline)throw Error('Укажите срок');
  const id=(d.orders.length?d.orders[0].id:0)+1,ts=new Date().toISOString();
  const parts=req.map(x=>{const have=d.stock[x.key]||0;const short=Math.max(0,x.need-have);
@@ -799,7 +822,7 @@ function liveShortfalls(d){const res=reservedMap(d);const map={};
  (d.orders||[]).forEach(o=>{if(!isOpenOrder(o)||!isLegacyOrder(o))return;(o.shortfalls||[]).forEach(p=>add(p.key,p.short,p.name))});
  return Object.values(map).sort((a,b)=>coll.compare(a.name,b.name))}
 function shortageSig(list){return(list||[]).map(p=>p.key+':'+p.short).sort().join('|')}
-function adjust(d,key,val,mode,user,note){const old=d.stock[key]||0,nv=mode==='set'?+val:old+(+val);if(val===''||isNaN(nv)||nv<0)throw Error('Неверное значение');d.stock[key]=nv;
+function adjust(d,key,val,mode,user,note){if(retiredStockKey(key)){const p=key.split('|');checkActiveVariant(p[0],p[1])}const old=d.stock[key]||0,nv=mode==='set'?+val:old+(+val);if(val===''||isNaN(nv)||nv<0)throw Error('Неверное значение');d.stock[key]=nv;
  d.log.unshift({ts:new Date().toISOString(),user,key,name:partName(d,key),delta:nv-old,kind:(mode==='set'?'Корректировка':'Приход')+(note?': '+note:'')})}
 function antennaPlan(d,typeId,dbi,conn,n){n=+n||0;const vb=d.vbom||{};const t=(d.types||[]).find(x=>x.id===typeId);
  const rows=[];const add=(key,q)=>{q=r3(q);if(q>0)rows.push({key,qty:q})};
@@ -811,7 +834,7 @@ function antennaPlan(d,typeId,dbi,conn,n){n=+n||0;const vb=d.vbom||{};const t=(d
 function antennaLabel(d,typeId,dbi,conn,n){const t=(d.types||[]).find(x=>x.id===typeId);const g=String(t?t.name:typeId).replace(/\s*ГГц\s*/,'');
  const w=pluralAnt(+n);return n+' '+w+' '+g+(isND(dbi)?'':' '+dbi+' дБи')+' ('+conn+' разъём)'}
 function pluralAnt(n){const a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return'антенн';if(b===1)return'антенна';if(b>=2&&b<=4)return'антенны';return'антенн'}
-function antennaWriteOff(d,typeId,dbi,conn,n,user){n=+n;if(!(n>0)||Math.floor(n)!==n)throw Error('Укажите целое количество антенн больше нуля');
+function antennaWriteOff(d,typeId,dbi,conn,n,user){checkActiveVariant(typeId,dbi);n=+n;if(!(n>0)||Math.floor(n)!==n)throw Error('Укажите целое количество антенн больше нуля');
  const plan=antennaPlan(d,typeId,dbi,conn,n);if(!plan.length)throw Error('Нет состава для этой антенны');
  const bad=plan.filter(x=>x.short);if(bad.length)throw Error('Не хватает: '+bad.map(x=>x.name+' — есть '+fmtN(x.have)+', нужно '+fmtN(x.qty)+' '+x.unit).join('; '));
  const ts=new Date().toISOString(),group='ant'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),label='Списано: '+antennaLabel(d,typeId,dbi,conn,n);
@@ -1007,7 +1030,7 @@ function tileKeys(id){const ks=[];
  return ks}
 function tileTotal(id){const ks=tileKeys(id);const units=new Set(ks.map(k=>partUnit(D,k)));
  if(units.size>1)return'';return ks.reduce((s,k)=>s+(D.stock[k]||0),0)+' '+([...units][0]||'')}
-function skipsDbi(typeId){const ty=(D.types||[]).find(x=>x.id===typeId);return noDbiType(ty)}
+function skipsDbi(typeId){const ty=(D.types||[]).find(x=>x.id===typeId);return noDbiType(ty)||!!(ty&&ty.id==='8-9'&&(ty.dbis||[]).length===1)}
 /* steps of a flow */
 function flowSteps(){const t=pic.tile;
  if(t==='horns')return skipsDbi(pic.typeId)?['kind','type','action','qty']:['kind','type','dbi','action','qty'];
@@ -1037,7 +1060,7 @@ function startFlow(mode){if(pic.tile==='ant'){if(flowStep()!=='aact')return;pic=
  if(!flowKey()||flowStep()!=='action')return;pic={...pic,mode,qty:1,step:(pic.step||0)+1,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
 function pickStep(field,val){pic[field]=val;pic.mode=null;pic.err='';pic.done='';
  if(field==='item'&&val!=='belt')pic.belt=null;
- if(field==='typeId'){if(skipsDbi(val))pic.dbi=ND;else if(isND(pic.dbi))pic.dbi=null}
+ if(field==='typeId'){if(skipsDbi(val)){const ty=D.types.find(x=>x.id===val);pic.dbi=ty?ty.dbis[0]:ND}else if(isND(pic.dbi))pic.dbi=null}
  pic.step=(pic.step||0)+1;
  if(pic.tile==='ant'&&field==='dbi'){const ty=D.types.find(x=>x.id===pic.typeId);if(ty&&(ty.conns||[]).length===1)pic.conn=+ty.conns[0]}
  if(['qty','aqty'].includes(flowStep()))pic.qty=1;navPush();render();scrollTo(0,0)}
@@ -1353,7 +1376,7 @@ function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажи
  D.shared.push({id,name,unit:(belts()[0]||{}).unit||'шт',qty:0});D.stock[id]=D.stock[id]||0;if(D.thr[id]==null)D.thr[id]=0;
  saveCfg();ok('Тип ленты добавлен');render()}
 function setView(){if(typeof pricePage!=='undefined'&&pricePage)return pricesView();
- const body=(me().admin?priceCard():'')+(typeof rjCard==='function'?rjCard():'')+clientsCard()+(me().admin?'':priceCard())+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+ const body=(me().admin?priceCard()+invoiceIssuersCard():'')+(typeof rjCard==='function'?rjCard():'')+clientsCard()+(me().admin?'':priceCard())+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
@@ -1422,7 +1445,7 @@ ${noDbiType(t)?`<p class="small">Рупор ${esc(t.name)} без вариант
 ${t?'':`<h3>Нормы рупора / стакана</h3><div class="line"><label class="small">Рупор ×<input type="number" style="margin:0" value="${D.vbom?.horn?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.horn=D.vbom.horn||{name:'Рупор',unit:'шт'};D.vbom.horn.qty=+this.value||1;D.vbom.horn.name='Рупор';saveCfg()"></label>
 <label class="small">Стакан ×<input type="number" style="margin:0" value="${D.vbom?.cup?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.cup=D.vbom.cup||{name:'Стакан',unit:'шт'};D.vbom.cup.qty=+this.value||1;saveCfg()"></label></div>
 <p class="small">Части рупора учитываются отдельно (кнопка «Изменить»); на антенну не списываются — только через сварку → готовый рупор.</p>`}</div>${partnersCard()}`}
-function setDbis(tid,val){const t=D.types.find(x=>x.id===tid);if(noDbiType(t)){alert('У рупоров '+t.name+' пока нет вариантов дБи');return render()}const arr=val.split(/[,;\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b);if(!arr.length)return alert('Нужен хотя бы один дБи');
+function setDbis(tid,val){const t=D.types.find(x=>x.id===tid);if(noDbiType(t)){alert('У рупоров '+t.name+' пока нет вариантов дБи');return render()}const arr=val.split(/[,;\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b);if(!arr.length)return alert('Нужен хотя бы один дБи');if(arr.some(x=>retiredVariant(tid,x))){bad('Этот вариант больше не производится и находится в архиве');return render()}
  const removed=(t.dbis||[]).filter(x=>!arr.includes(x));if(removed.length&&!confirm('Удалить варианты дБи '+removed.join(', ')+' и их остатки?'))return render();
  removed.forEach(dbi=>{delete D.stock[tid+'|'+dbi+'|horn'];delete D.thr[tid+'|'+dbi+'|horn'];delete D.stock[tid+'|'+dbi+'|blank'];delete D.thr[tid+'|'+dbi+'|blank']});
  t.dbis=arr;ensureVariantStock(D,t);saveCfg();ok('дБи обновлены');render()}
@@ -1534,5 +1557,6 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 <script src="recon-20270101.js" charset="utf-8"></script>
 <script src="export.js" charset="utf-8"></script>
 <script src="prices.js" charset="utf-8"></script>
+<script src="invoice.js" charset="utf-8"></script>
 <script src="crm.js" charset="utf-8"></script>
 <script type="module" src="db.js"></script></body></html>

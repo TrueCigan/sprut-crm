@@ -325,9 +325,9 @@ function rjAbsentItems(d){
  return keys.filter(k=>{if(listed.has(k))return false;const p=String(k).split('|');
   return (p.length===3&&['horn','blank','cup'].includes(p[2]))||(p.length===4&&p[3]==='cup')})
   .map(k=>({key:k,value:0,unit:'шт',cell:'',source:'нет в таблице',blank:false,absent:true,
-   flag:archived34(d,k)?'старый вариант 3-4 в архиве; нет в таблице — обнуляется':'нет в таблице — обнуляется'}));
+   flag:archived34(d,k)?'старый вариант 3-4 в архиве; нет в таблице — обнуляется':retiredStockKey(k)?'вариант в архиве; нет в таблице — обнуляется':'нет в таблице — обнуляется'}));
 }
-function rjDisplayName(d,x){const n=partName(d,x.key);return archived34(d,x.key)?n+' (архив)':n}
+function rjDisplayName(d,x){const n=partName(d,x.key);return archivedCatalogKey(d,x.key)?n+' (архив)':n}
 function rjProblem(d,x){
  if(!d||!d.types)return 'Нет данных склада';
  if(x.absent)return '';

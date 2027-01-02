@@ -8,6 +8,7 @@ const PRICE_SEED=(()=>{
   const p=base[t+'|'+d];
   out[t+'|'+d+'|'+c]=p==null?null:c===1?p:t==='8-9'?null:p+500;
  }))});
+ out['10-12|'+ND+'|1']=5700;out['10-12|'+ND+'|2']=5700;
  return out;
 })();
 const priceSeed=()=>({...PRICE_SEED});
@@ -28,7 +29,12 @@ function priceKey(l){
  const d=p.typeId==='3-4'||p.typeId==='10-12'||(t&&noDbiType(t))?ND:p.dbi;
  return p.typeId+'|'+d+'|'+p.conn;
 }
-function priceListMap(){return{...PRICE_SEED,...((typeof D!=='undefined'&&D&&D.priceList)||{})}}
+function pricesWithV37(prices,applied){
+ const out={...PRICE_SEED,...(prices||{})};
+ if(!applied){out['10-12|'+ND+'|1']=5700;out['10-12|'+ND+'|2']=5700}
+ return out;
+}
+function priceListMap(){if(typeof D!=='undefined'&&D&&D.priceList)return pricesWithV37(D.priceList,D.priceV37);return priceSeed()}
 function priceListGet(l){const p=priceListMap()[priceKey(l)];return priceKnown(p)?p:null}
 function pricingFromValues(lines,values){
  let cents=0,missing=0;
@@ -110,7 +116,7 @@ async function priceSave(){
   priceBusy=true;priceError='';
   document.querySelectorAll('#pricesView button,#pricesView input').forEach(e=>e.disabled=true);
   const saved=await FB.savePrices(changes);
-  D.priceList=saved;priceDraft={};priceBusy=false;ok('Цены сохранены');
+  D.priceList=saved;D.priceV37=true;priceDraft={};priceBusy=false;ok('Цены сохранены');
  }catch(e){priceBusy=false;priceError=FB.err(e)}
  render();
 }

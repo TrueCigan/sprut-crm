@@ -19,6 +19,12 @@ service cloud.firestore {
             && request.resource.data.admin == true && request.resource.data.active == true);
       allow update, delete: if admin() && uid != request.auth.uid;
     }
+    // Explicit access policy for the invoice webhook signing secret.
+    // Existing config rules already restrict all config documents to active users.
+    match /config/invoiceWebhook {
+      allow get: if active();
+      allow write: if admin();
+    }
     match /config/{d} {
       allow read: if active();
       allow write: if adminAfter();
