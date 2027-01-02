@@ -351,7 +351,7 @@ function rjProblem(d,x){
 }
 function rjRows(optional=false){
  const list=optional?RECON_20270101.optional:[...RECON_20270101.items,...rjAbsentItems(D).filter(x=>+(D.stock[x.key]||0)!==0)];
- return list.map(x=>{const app=+(D.stock[x.key]||0);return{...x,name:rjDisplayName(D,x),app,diff:app!==x.value,problem:rjProblem(D,x)}});
+ return list.filter(x=>!isRemovedPlug(D,x.key)).map(x=>{const app=+(D.stock[x.key]||0);return{...x,name:rjDisplayName(D,x),app,diff:app!==x.value,problem:rjProblem(D,x)}});
 }
 function rjHome(){
  if(!U||!D||!me().admin||typeof RECON_20270101==='undefined')return'';
@@ -363,13 +363,12 @@ function rjTable(rows,preview=false){
  const res=reservedMap(D),block=rjBusy||!!rjPreview||needsMig(D);
  return`<table class="rj-table"><thead><tr><th>Позиция</th><th>В приложении</th><th>В таблице</th>${preview?'<th>Изменение</th>':'<th></th>'}</tr></thead><tbody>${rows.map(r=>{
   const notes=[];
-  if(r.blank)notes.push('пустая ячейка; итог в таблице 0');
+  if(r.blank)notes.push('пустая ячейка');
   if(r.flag)notes.push(r.flag);
-  else if(CONN_IDS_V14.includes(r.key))notes.push(r.source);
   if(r.problem)notes.push(r.problem+' — не записывается');
   if(res[r.key]>0)notes.push('обещано в заказах: '+res[r.key]+' '+r.unit+(res[r.key]>r.value?' — нового остатка меньше резерва':''));
   const delta=r3(r.value-r.app);
-  const action=preview?`<span>${delta>0?'+':''}${delta}</span>`:r.diff?`<button data-rj="${esc(r.key)}" onclick="rjShow('${esc(r.key)}')" ${block||r.problem?'disabled':''}>Выставить ${r.value}</button>`:'<span class="ok">Совпадает</span>';
+  const action=preview?`<span>${delta>0?'+':''}${delta}</span>`:r.diff?`<button data-rj="${esc(r.key)}" onclick="rjShow('${esc(r.key)}')" ${block||r.problem?'disabled':''}>Выставить ${r.value}</button>`:'<span class="ok">✓</span>';
   return`<tr data-rj-row="${esc(r.key)}"><td>${esc(r.name)}${notes.map(n=>`<div class="small">${esc(n)}</div>`).join('')}</td><td>${r.app} ${esc(r.unit)}</td><td><b>${r.value} ${esc(r.unit)}</b></td><td>${action}</td></tr>`;
  }).join('')}</tbody></table>`;
 }
@@ -377,16 +376,16 @@ function rjCard(){
  if(!U||!D||!me().admin||typeof RECON_20270101==='undefined')return'';
  const rows=rjRows(),diff=rows.filter(r=>r.diff&&!r.problem),mig=needsMig(D);
  const pz=rjPreview?rjPreview.filter(r=>r.absent):[],pm=rjPreview?rjPreview.filter(r=>!r.absent):[];
- const preview=rjPreview?`<div id="recon0101Preview" class="rj-preview"><h3>Предпросмотр: изменятся ${rjPreview.length} поз.</h3><p class="small">Остатки будут заменены на значения из таблицы, а не увеличены. Заказы и резервы не изменятся.</p>${pm.length?rjTable(pm,true):''}${pz.length?`<div id="recon0101PreviewZero"><h3>Обнулятся — нет в таблице (${pz.length} поз.)</h3>${rjTable(pz,true)}</div>`:''}<div class="line"><button id="recon0101Confirm" class="p" onclick="rjConfirm()" ${rjBusy?'disabled':''}>${rjBusy?'Сохраняю…':'Подтвердить'}</button><button id="recon0101Cancel" onclick="rjCancel()" ${rjBusy?'disabled':''}>Отмена</button></div></div>`:'';
+ const preview=rjPreview?`<div id="recon0101Preview" class="rj-preview"><h3>Предпросмотр: изменятся ${rjPreview.length} поз.</h3><p class="small">Остатки будут заменены на значения из таблицы.</p>${pm.length?rjTable(pm,true):''}${pz.length?`<div id="recon0101PreviewZero"><h3>Обнулятся — нет в таблице (${pz.length} поз.)</h3>${rjTable(pz,true)}</div>`:''}<div class="line"><button id="recon0101Confirm" class="p" onclick="rjConfirm()" ${rjBusy?'disabled':''}>${rjBusy?'Сохраняю…':'Подтвердить'}</button><button id="recon0101Cancel" onclick="rjCancel()" ${rjBusy?'disabled':''}>Отмена</button></div></div>`:'';
  const skipped=RECON_20270101.skipped;
  return`<div class="card" id="recon-0101"><h2>${RJ_LABEL}</h2>
- <p class="small">Остатки на 01.01.2027. Склад не меняется, пока вы не подтвердите запись. Заказы, резервы и сварка не затрагиваются.</p>
- <p class="small">Краска и грунт: в таблице единицы не указаны; значения предложены как баллоны, без пересчёта. Проверьте это перед подтверждением. Разъёмы из таблицы: «Роз'єм 5-6» → «Разъём 5-6» (263), «Роз'єм 6-8» → «Разъём 6-8» (290), «Роз'єм 8-9» → «Разъём 8-9» (194); все три входят в «Выставить все из таблицы». «3.5-4.5» = диапазон 3-4; у рупоров 3-4 и 10-12 нет вариантов дБи. Таблица — это весь склад: все стаканы, готовые рупоры и части рупоров, которых нет в таблице, будут установлены в 0. Разъёмы, краска, грунт и остальные общие детали автоматически не обнуляются.</p>
+ <p class="small">Краска и грунт: проверьте количество в баллонах.</p>
+ <p class="small">«Выставить все из таблицы» обнулит стаканы, рупоры и части рупоров, которых нет в таблице.</p>
  ${mig?'<div class="msg w">Сначала обновите схему склада.</div>':''}
  ${preview||`<button id="recon0101All" class="p btn-w rj-all" onclick="rjShow()" ${!diff.length||rjBusy||mig?'disabled':''}>Выставить все из таблицы</button>`}
  <h3>${diff.length?'Расхождений: '+diff.length+' из '+rows.length:'Все доступные позиции совпадают с таблицей'}</h3>
  ${rjTable(rows)}
- <details id="recon0101Skipped"><summary>Не сверялись и не изменятся (${skipped.length})</summary><ul class="small">${skipped.map(x=>`<li>${esc(x.cell)} · ${esc(x.label)}: ${esc(x.value)} — ${esc(x.reason)}</li>`).join('')}</ul><p class="small">Частей рупоров в таблице нет, поэтому их остатки обнуляются. Винты, ленты P60 и P320, сетка и другие общие детали остаются без изменений.</p></details></div>`;
+ <details id="recon0101Skipped"><summary>Не сверялись и не изменятся (${skipped.length})</summary><ul class="small">${skipped.map(x=>`<li>${esc(x.cell)} · ${esc(x.label)}: ${esc(x.value)} — ${esc(x.reason)}</li>`).join('')}</ul></details></div>`;
 }
 function rjShow(key){
  if(!U||!D||!me().admin||rjBusy)return;

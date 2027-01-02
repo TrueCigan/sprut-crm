@@ -357,7 +357,7 @@ stock['5-6|19.5|horn']=0;thr['5-6|19.5|horn']=10;stock['5-6|19.5|blank']=0;thr['
 Object.assign(stock,{mesh:0,belt_p60:0,belt_p320:0,m24:250,cma:12,cma12:0,cma15:0,cma20:0,cap:TYPES.reduce((s,t)=>s+tv[t][2],0)+30,primer:7.5,paint:2});
 Object.assign(stock,{conn_56:0,conn_68:0,conn_89:0});Object.assign(thr,{conn_56:5,conn_68:5,conn_89:5,m24:80,cma:10,cma12:5,cma15:5,cma20:5,cap:10,primer:2.5,paint:2.5});
 return{schema:15,weldingSeeded:true,expected:{},types:TYPES.map(t=>({id:t,name:t+' ГГц',connItem:DEFAULT_CONN_MAP[t],dbis:(t==='10-12'||t==='3-4')?[ND]:t==='5-6'?[...DEFAULT_DBIS,19.5].sort((a,b)=>a-b):t==='8-9'?[18]:[...DEFAULT_DBIS].filter(d=>!retiredVariant(t,d)),conns:[...DEFAULT_CONNS],parts:[]})),
- shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:4},{id:'cma',name:'CMA разъём',unit:'шт',qty:0,archived:true},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0,archived:true},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0,archived:true},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0,archived:true},...CONN_ITEMS_V14.map(x=>({...x})),{id:'cap',name:'Заглушка',unit:'шт',qty:0},{id:'primer',name:'Грунт',unit:'бал.',qty:0.05},{id:'paint',name:'Краска',unit:'бал.',qty:0.1},...NEW_ITEMS_V11.filter(x=>x.id==='mesh'||x.id==='belt_p60').map(x=>({...x})),{id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0}],
+ shared:[{id:'m24',name:'Винт М24',unit:'шт',qty:4},{id:'cma',name:'CMA разъём',unit:'шт',qty:0,archived:true},{id:'cma12',name:'CMA разъём 11.5',unit:'шт',qty:0,archived:true},{id:'cma15',name:'CMA разъём 15',unit:'шт',qty:0,archived:true},{id:'cma20',name:'CMA разъём 20',unit:'шт',qty:0,archived:true},...CONN_ITEMS_V14.map(x=>({...x})),{id:'cap',name:'Заглушка',unit:'шт',qty:0,archived:true,hidden:true},{id:'primer',name:'Грунт',unit:'бал.',qty:0.05},{id:'paint',name:'Краска',unit:'бал.',qty:0.1},...NEW_ITEMS_V11.filter(x=>x.id==='mesh'||x.id==='belt_p60').map(x=>({...x})),{id:'belt_p320',name:'Лента для шлифмашинки P320',unit:'шт',qty:0}],
  vbom:{horn:{name:'Рупор',unit:'шт',qty:1},cup:{name:'Стакан',unit:'шт',qty:1},blank:{name:'Заготовка рупора',unit:'шт',qty:2}},thr,stock,orders:[],log:[],users:[]}}
 function migrate(d){if(!d.types){const b=d.bom||{};d.types=TYPES.map(t=>({id:t,name:t+' ГГц',parts:[{id:'horn',name:'Рупор',unit:'шт',qty:b.horn??1},{id:'cup',name:'Стакан',unit:'шт',qty:b.cup??1},{id:'cap',name:'Заглушка',unit:'шт',qty:b.cap??1}]}));
  d.shared=[{id:'m24',name:'Винт М24',unit:'шт',qty:b.m24??8},{id:'cma',name:'CMA разъём',unit:'шт',qty:b.cma??1},{id:'primer',name:'Грунт',unit:'мл',qty:b.primer??50},{id:'paint',name:'Краска',unit:'мл',qty:b.paint??50}];delete d.bom}
@@ -404,8 +404,7 @@ function migrateV3(d){const notes=[];
  if(!d.shared.some(p=>p.id==='cap'))d.shared.push({id:'cap',name:'Заглушка',unit:'шт',qty:1});
  else{const c=d.shared.find(p=>p.id==='cap');c.name=c.name||'Заглушка';c.unit=c.unit||'шт';c.qty=1}
  d.stock.cap=capSum;if(d.thr.cap==null)d.thr.cap=10;
- if(capBits.length)notes.push('Заглушка (общая) = сумма: '+capBits.join(' + ')+' → '+capSum+' шт. Втулка удалена (это та же деталь).');
- else notes.push('Заглушка в общих; расход: 1 при 1 разъёме, 0 при 2. Втулка удалена.');
+ if(capBits.length)notes.push('Объединённые остатки старых комплектующих сохранены в архиве.');
  d.types.forEach(t=>{
   const set=new Set([...(t.dbis||[]).map(Number),...DEFAULT_DBIS]);t.dbis=[...set].filter(x=>x>0).sort((a,b)=>a-b);
   if(!Array.isArray(t.conns)||!t.conns.length)t.conns=[...DEFAULT_CONNS];else t.conns=t.conns.map(Number).filter(x=>x>0).sort((a,b)=>a-b);
@@ -506,7 +505,7 @@ function migrateV12(d){const notes=[];const logs=[];
  const m24=d.shared.find(p=>p.id==='m24');
  if(m24&&+m24.qty!==4){const o=m24.qty;m24.qty=4;notes.push('Схема 12: винтов М24 на антенну — 4 (было '+fmtN(o)+').')}
  const cap=d.shared.find(p=>p.id==='cap');
- if(cap&&+cap.qty!==0){cap.qty=0;notes.push('Схема 12: заглушки больше не списываются на антенну (норма 0), остаток '+fmtN(d.stock.cap)+' сохранён в «Склад».')}
+ if(cap&&+cap.qty!==0){cap.qty=0}
  d.schema=12;return{notes:[...new Set(notes)],logs}}
 function migrateV11(d){const notes=[];
  if(!d.schema||d.schema<10){const r=migrateV10(d);notes.push(...r.notes)}
@@ -632,14 +631,22 @@ function runMigrations(d){migrate(d);const notes=[];
  if(!d.schema||d.schema<13||schema13Missing(d)){const r=migrateV13(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<14||schema14Missing(d)){const r=migrateV14(d);notes.push(...r.notes)}
  if(!d.schema||d.schema<15||schema15Missing(d)){const r=migrateV15(d);notes.push(...r.notes)}
- d.types=catalogTypes(d.types);return{notes:[...new Set(notes)]}}
+ d.types=catalogTypes(d.types).map(t=>t.parts?{...t,parts:archivePlugParts(t.parts)}:t);d.shared=archivePlugParts(d.shared);return{notes:[...new Set(notes)]}}
+function isRemovedPlug(d,k){const parts=String(k??'').split('|');if(parts[parts.length-1]==='cap')return true;let p=null;
+ if(parts.length===1)p=((d&&d.shared)||[]).find(x=>x.id===parts[0]);
+ else if(parts.length===2){const t=((d&&d.types)||[]).find(x=>x.id===parts[0]);p=t&&(t.parts||[]).find(x=>x.id===parts[1])}
+ return !!p&&/загл/i.test(String(p.name||''))}
+function removedPlugPart(p){return !!p&&(p.id==='cap'||/загл/i.test(String(p.name||'')))}
+function archivePlugParts(list){return (list||[]).map(p=>removedPlugPart(p)&&(!p.archived||!p.hidden||+p.qty!==0)?{...p,qty:0,archived:true,hidden:true}:p)}
+function plugsNeedArchive(d){return [...(d.shared||[]),...(d.types||[]).flatMap(t=>t.parts||[])].some(p=>removedPlugPart(p)&&(!p.archived||!p.hidden||+p.qty!==0))}
+function removedPlugRecord(d,x){return !!x&&(isRemovedPlug(d,x.key)||/загл/i.test([x.name,x.kind,x.groupLabel,x.note].filter(Boolean).join(' ')))}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){return connItemFor(typeId,d)}
 function sharedLocked(p){return !!p&&(['cap',...OLD_CMA_IDS].includes(p.id)||isConnItem(p))}
-function sharedQty(p,conn,typeId,d){if(OLD_CMA_IDS.includes(p.id)||p.archived)return 0;if(p.id==='cap')return (+p.qty||0)>0&&+conn===1?(+p.qty||0):0;
+function sharedQty(p,conn,typeId,d){if(OLD_CMA_IDS.includes(p.id)||p.archived||removedPlugPart(p))return 0;
  if(isConnItem(p))return connItemFor(typeId,d)===p.id?1:0;
  return +p.qty||0}
-function sharedQtyHint(p){if(OLD_CMA_IDS.includes(p.id))return 'архив, не используется';if(p.id==='cap')return (+p.qty||0)>0?'1 при 1 разъёме, 0 при 2':'не списывается (норма 0)';
+function sharedQtyHint(p){if(OLD_CMA_IDS.includes(p.id))return 'архив, не используется';if(removedPlugPart(p))return '';
  if(isConnItem(p))return 'на 1 ант.: 1, диапазоны: '+(connRangesForItem(p.id).join(', ')||'нет');return 'на 1 ант.: '+p.qty}
 
 function dbiOf(x){return isND(x)?ND:(+x)}
@@ -696,7 +703,7 @@ function typeHasActivity(d,typeId){const t=(d.types||[]).find(x=>x.id===typeId);
   for(const c of (t.conns||[])){if((d.stock[typeId+'|'+c+'|cup']||0)>0)return true}
   for(const p of (t.parts||[])){if((d.stock[typeId+'|'+p.id]||0)>0)return true}
   return false}
-function keyInUse(d,k){if(archivedCatalogKey(d,k))return false;const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
+function keyInUse(d,k){if(archivedCatalogKey(d,k)||isRemovedPlug(d,k))return false;const f=findPart(d,k);const typeId=f.t?f.t.id:p0(k);const demand=(activeOrderNeed(d)[k]||0)>0;
   if(f.kind==='blank'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi);return stock>0||exp>0||w>0}
   if(f.kind==='horn'){const stock=d.stock[k]||0,exp=(d.expected||{})[expectKey(typeId,f.dbi)]||0,w=weldAtType(d,typeId,f.dbi),m=d.stock[blankKey(typeId,f.dbi)]||0;return stock>0||exp>0||w>0||m>0||demand}
   if(f.kind==='cup')return (d.stock[k]||0)>0||demand||typeHasActivity(d,typeId);
@@ -721,7 +728,7 @@ function adjFormHtml(k){if(adjKey!==k)return'';
 function exportCard(){return`<div class="card"><h2>Экспорт</h2>
 <h3>Остатки склада</h3>
 <div class="line"><button id="exp-xlsx" onclick="doExport('xlsx')">📊 Excel</button><button id="exp-pdf" onclick="doExport('pdf')">📄 PDF</button></div>
-<p class="small">Общие → части рупора и ожидание → ГГц (стаканы и готовые рупоры) → сварка.</p>
+
 <h3>Заказы</h3>
 <div class="line"><button id="exp-ord-xlsx" onclick="doOrdersExport('xlsx')">📊 Excel</button><button id="exp-ord-pdf" onclick="doOrdersExport('pdf')">📄 PDF</button></div></div>`}
 function weldSendCore(d,rec,n,user,partnerName){n=+n;if(!(n>0)||n!==Math.floor(n))throw Error('Укажите целое количество рупоров');
@@ -755,7 +762,7 @@ function requirements(d,lines,original=false){const r={};const vb=d.vbom||{horn:
  lines.forEach(l=>{const q=+l.qty;if(!(q>0))return;const{typeId,dbi,conn}=parseVariant(l);const t=(d.types||[]).find(x=>x.id===typeId);if(!t)return;
   const hk=typeId+'|'+(original?dbi:liveHornDbi(d,typeId,dbi))+'|horn';r[hk]=(r[hk]||0)+(vb.horn?.qty??1)*q;
   const ck=typeId+'|'+conn+'|cup';r[ck]=(r[ck]||0)+(vb.cup?.qty??1)*q;
-  (t.parts||[]).forEach(p=>{const k=typeId+'|'+p.id;r[k]=(r[k]||0)+(+p.qty||0)*q});
+  (t.parts||[]).forEach(p=>{if(removedPlugPart(p))return;const k=typeId+'|'+p.id;r[k]=(r[k]||0)+(+p.qty||0)*q});
   (d.shared||[]).forEach(p=>{const sq=sharedQty(p,conn,typeId,d);if(sq>0)r[p.id]=(r[p.id]||0)+sq*q})});
  return Object.keys(r).filter(k=>r[k]>0).map(k=>({key:k,need:r[k],have:d.stock[k]||0,short:Math.max(0,r[k]-(d.stock[k]||0))}))}
 function placeOrder(d,lines,user,meta){meta=meta||{};lines.filter(l=>+l.qty>0).forEach(l=>{const p=parseVariant(l);checkActiveVariant(p.typeId,p.dbi)});const req=requirements(d,lines);if(!req.length)throw Error('Пустой заказ');
@@ -826,10 +833,10 @@ function expectedOf(d,k){const f=findPart(d,k);if(f.kind==='blank')return(d.expe
 function canGive(d,k,res){res=res||reservedMap(d);return(d.stock[k]||0)-(res[k]||0)}
 function stockBits(d,k,res){res=res||reservedMap(d);const have=d.stock[k]||0,reserved=res[k]||0,exp=expectedOf(d,k),can=have-reserved;const f=findPart(d,k);
  const w=(f.kind==='horn'||f.kind==='blank')?weldAtType(d,f.t?f.t.id:p0(k),f.dbi):null;
- let s='на складе '+have+' · обещано в заказах '+reserved+' · ожидается '+exp+' · можно отдать '+can;
+ let s='обещано '+reserved+' · ожидается '+exp+' · можно отдать '+can;
  if(w!=null)s+=' · на сварке '+w;return s}
 function liveShortfalls(d){const res=reservedMap(d);const map={};
- const add=(k,short,name)=>{if(!(short>0))return;map[k]=map[k]||{key:k,name:name||partName(d,k),short:0};map[k].short+=short};
+ const add=(k,short,name)=>{if(!(short>0)||isRemovedPlug(d,k))return;map[k]=map[k]||{key:k,name:name||partName(d,k),short:0};map[k].short+=short};
  Object.keys(res).forEach(k=>add(k,Math.max(0,res[k]-(d.stock[k]||0))));
  Object.keys(d.stock||{}).forEach(k=>{if((d.stock[k]||0)<0&&!map[k])add(k,-(d.stock[k]||0))});
  (d.orders||[]).forEach(o=>{if(!isOpenOrder(o)||!isLegacyOrder(o))return;(o.shortfalls||[]).forEach(p=>add(p.key,p.short,p.name))});
@@ -841,7 +848,7 @@ function antennaPlan(d,typeId,dbi,conn,n){n=+n||0;const vb=d.vbom||{};const t=(d
  const rows=[];const add=(key,q)=>{q=r3(q);if(q>0)rows.push({key,qty:q})};
  add(typeId+'|'+liveHornDbi(d,typeId,dbi)+'|horn',(vb.horn?.qty??1)*n);
  add(typeId+'|'+conn+'|cup',(vb.cup?.qty??1)*n);
- if(t)(t.parts||[]).forEach(p=>add(typeId+'|'+p.id,(+p.qty||0)*n));
+ if(t)(t.parts||[]).forEach(p=>{if(!removedPlugPart(p))add(typeId+'|'+p.id,(+p.qty||0)*n)});
  (d.shared||[]).forEach(p=>add(p.id,sharedQty(p,conn,typeId,d)*n));
  return rows.map(r=>{const have=+(d.stock[r.key]||0);return{...r,name:partName(d,r.key),unit:partUnit(d,r.key),have,after:r3(have-r.qty),short:r.qty>have+1e-9}})}
 function antennaLabel(d,typeId,dbi,conn,n){const t=(d.types||[]).find(x=>x.id===typeId);const g=String(t?t.name:typeId).replace(/\s*ГГц\s*/,'');
@@ -868,7 +875,7 @@ function addType(d,name,copyFrom){const t={id:'t'+Date.now().toString(36),name,c
 function ensureVariantStock(d,t){(t.dbis||[]).forEach(dbi=>{const hk=t.id+'|'+dbi+'|horn';if(d.stock[hk]==null)d.stock[hk]=0;if(d.thr[hk]==null)d.thr[hk]=10;
   const bk=t.id+'|'+dbi+'|blank';if(d.stock[bk]==null)d.stock[bk]=0;if(d.thr[bk]==null)d.thr[bk]=0});
  (t.conns||[]).forEach(c=>{const ck=t.id+'|'+c+'|cup';if(d.stock[ck]==null)d.stock[ck]=0;if(d.thr[ck]==null)d.thr[ck]=5})}
-function allKeys(d){const keys=(d.shared||[]).filter(p=>!p.archived).map(p=>p.id);(d.types||[]).forEach(t=>{(t.parts||[]).forEach(p=>keys.push(t.id+'|'+p.id));
+function allKeys(d){const keys=(d.shared||[]).filter(p=>!p.archived&&!removedPlugPart(p)).map(p=>p.id);(d.types||[]).forEach(t=>{(t.parts||[]).forEach(p=>{if(!removedPlugPart(p))keys.push(t.id+'|'+p.id)});
  (t.dbis||[]).forEach(dbi=>{keys.push(t.id+'|'+dbi+'|horn');keys.push(t.id+'|'+dbi+'|blank')});(t.conns||[]).forEach(c=>keys.push(t.id+'|'+c+'|cup'));if(t.id==='5-6')keys.push('5-6|VTX|cup')});return keys}
 function orderStatus(o){return o.status||'done'}
 function daysLeft(deadline){if(!deadline)return null;const end=new Date(deadline+'T23:59:59');
@@ -903,7 +910,7 @@ function isDesk(){return window.matchMedia('(min-width:1024px)').matches}
 let DESK=isDesk();
 window.addEventListener('resize',()=>{const d=isDesk();if(d!==DESK){DESK=d;if(typeof U!=='undefined'&&U&&typeof D!=='undefined'&&D)render()}});
 const NAV_ITEMS=[['home','Главная'],['crm','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
-function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',crm:'Заказы и клиенты',set:typeof pricePage!=='undefined'&&pricePage?'Цены':'Ещё'})[view]||'SPRUT·CRM'}
+function pageTitle(){return ({home:'',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',crm:'Заказы и клиенты',set:typeof pricePage!=='undefined'&&pricePage?'Цены':'Ещё'})[view]||'SPRUT·CRM'}
 function closePanel(){if(showForm)showForm=false;if(orderOpen&&isDesk())orderOpen=null;if(shipDlg)shipDlg=null;render()}
 function drawerHtml(inner){if(!inner)return'';return`<div class="drawer-bg" onclick="closePanel()"></div><aside class="drawer" id="drawer"><div class="line" style="margin-bottom:12px"><span class="page-title">Панель</span><button style="flex:0 0 44px;min-height:40px" onclick="closePanel()">✕</button></div>${inner}</aside>`}
 function panelHtml(){if(!isDesk())return'';
@@ -939,7 +946,7 @@ a.innerHTML=`${panelHtml()}<div class="shell${picScreen?' picshell':''}${crmScre
  if(adjKey){const el=$('#adlg');if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}}
 const AI='autocapitalize="none" autocorrect="off" spellcheck="false"';
 function authView(){const first=!BOOT;return`<main><form class="card" style="margin-top:12vh" onsubmit="${first?'bootstrap':'login'}();return false"><h2>SPRUT·CRM</h2>${flash}
-<p class="small">${first?'Первый запуск: создайте учётную запись администратора.':'Вход только для доверенных лиц. Учётные записи выдаёт администратор.'}</p>
+<p class="small">${first?'Первый запуск: создайте учётную запись администратора.':''}</p>
 <input id="un" name="username" autocomplete="username" ${AI} placeholder="Логин" required><input id="pw" name="password" type="password" autocomplete="${first?'new-password':'current-password'}" placeholder="Пароль" required>
 <button type="submit" class="p btn-w">${first?'Создать администратора':'Войти'}</button></form></main>`}
 async function login(){try{await FB.login($('#un').value,$('#pw').value)}catch(e){bad(FB.err(e));render()}}
@@ -947,24 +954,24 @@ async function bootstrap(){const n=$('#un').value.trim(),p=$('#pw').value;if(!n|
 function logout(){FB.logout()}
 function xlsxImportRank(){const id=D.xlsxImportApplied;if(id==='2026-12-08')return 3;if(id==='2026-11-30')return 2;if(id==='2026-11-29')return 1;return 0}
 function migCompact(){let h='';const adm=me().admin;
- if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact">Обновление склада → схема 15: <button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
+ if(needsMig(D))h+=adm?`<div class="home-alert mig" id="migCompact"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div>`:`<div class="home-alert mig">Администратор должен обновить структуру склада.</div>`;
  if(adm){const r=xlsxImportRank();
   if(r<1)h+=`<div class="home-alert mig" id="xlsxImportBanner">Импорт таблиц 29.11.2026: <button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div>`;
   else if(r===1)h+=`<div class="home-alert mig" id="xlsxImport30Banner">Обновление таблиц 30.11.2026: <button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить 30.11</button></div>`;
   else if(r===2)h+=`<div class="home-alert mig" id="xlsxImport1208Banner">Обновление таблиц 08.12.2026: <button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Применить 08.12</button></div>`}
  return h}
 function migBanner(){let html='';
- if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 15</b><br>${(!D.schema||D.schema<8)?'Также выполнятся предыдущие шаги (сварка, CMA, отгрузки). ':''}Рупор 3-4 ГГц становится одним рупором без дБи, как 10-12; прежние варианты 3-4 скрываются. После обновления откройте «Сверка с таблицей 01.01» и нажмите «Выставить все из таблицы»: стаканы, рупоры и части рупоров, которых нет в таблице, будут обнулены. Разъёмы теперь ведутся по названиям из таблицы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». По умолчанию 5-6 → «Разъём 5-6», 8-9 → «Разъём 8-9», 3-4, 4-5, 6-7, 7-8 и 10-12 → «Разъём 6-8»; количество = число разъёмов антенны. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) скрываются, их остатки сохраняются и не переносятся в новые разъёмы. Новые разъёмы начинаются с 0 — остатки выставляются в «Сверка с таблицей 01.01». Идемпотентно, остатки склада не затираются.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
+ if(me().admin&&needsMig(D))html+=`<div class="msg w"><b>Обновление склада → схема 15</b><br>Рупор 3-4 ГГц будет без вариантов дБи. После обновления проверьте «Сверка с таблицей 01.01»: отсутствующие в таблице стаканы, рупоры и части будут обнулены.<div class="line" style="margin-top:8px"><button class="p" onclick="doSchemaMig()">Обновить схему и сиды</button></div></div>`;
  else if(!me().admin&&needsMig(D))html+=`<div class="msg w">Администратор должен обновить структуру склада. Новые заказы временно недоступны.</div>`;
  if(D._migNotes&&D._migNotes.length)html+=`<div class="msg ok"><b>Миграция выполнена</b><ul style="margin:6px 0 0;padding-left:18px">${D._migNotes.map(n=>'<li>'+esc(n)+'</li>').join('')}</ul><button onclick="D._migNotes=null;render()" style="margin-top:8px">Скрыть</button></div>`;
- if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет текущие остатки стаканов и готовых рупоров (5–9 ГГц), сварку «Сварщик 1» и «Сварщик 2», 13 клиентов и 19 заказов с отгрузками. Выполненные заказы помечены как уже списанные и склад повторно не трогают; по остатку — резерв (списание при следующей отгрузке). Краска, грунт, винты, разъёмы, части рупора и «Наша сварка» не меняются. Личные таблицы Сергея и Ивана не импортируются. Идемпотентно: повтор не создаёт второй комплект заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
+ if(me().admin&&xlsxImportRank()<1)html+=`<div class="msg w" id="xlsxImportBanner"><b>Импорт таблиц 29.11.2026</b><br>Запишет стаканы и рупоры (5–9 ГГц), сварку, 13 клиентов и 19 заказов.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import" onclick="doXlsxImport(false)">Импортировать таблицы</button></div></div>`;
  else if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg ok">Импорт таблиц 29.11.2026 уже выполнен. <button id="xlsx-import-again" onclick="doXlsxImport(true)" style="margin-left:8px;min-height:36px">Повторить</button></div>`;
- if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg w" id="xlsxImport30Banner"><b>Обновление таблиц 30.11.2026</b><br>Добавит новый заказ Одесса на 20 антенн (30.11) и отгрузки 30.11: Рій 15 (закрыт), Дімедрол 6 (закрыт), Одесса 16 по заказу 25.11 (закрыт) и 2 по новому заказу (остаток 18). Списание со склада — только по этим новым отгрузкам резервных заказов (39 антенн). Ноябрьская история и заказы, созданные в приложении, не удаляются. Дмитрию добавится пометка «Не фарб». 1 шт. Торо 3.5-4.5 не импортируется (типа нет в CRM, в файле расходятся подписи 18-2 и 16-1).<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить обновление 30.11</button></div></div>`;
+ if(me().admin&&xlsxImportRank()===1)html+=`<div class="msg w" id="xlsxImport30Banner"><b>Обновление таблиц 30.11.2026</b><br>Добавит заказ Одесса на 20 антенн и отгрузки 39 антенн со списанием со склада.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-30" onclick="doXlsxImport30(false)">Применить обновление 30.11</button></div></div>`;
  else if(me().admin&&xlsxImportRank()>=2)html+=`<div class="msg ok">Обновление таблиц 30.11.2026 уже выполнено. <button id="xlsx-import-30-again" onclick="doXlsxImport30(true)" style="margin-left:8px;min-height:36px">Повторить 30.11</button></div>`;
- if(me().admin&&xlsxImportRank()===2)html+=`<div class="msg w" id="xlsxImport1208Banner"><b>Обновление таблиц 08.12.2026</b><br>Добавит новые заказы и отгрузки с 01.12 по 07.12. Перед записью покажет предпросмотр: что будет создано и что пропущено (например, если такие заказы или отгрузки уже введены в приложении вручную). Остатки склада и сварка из таблицы <b>не записываются</b> — их можно сверить ниже, в «Ещё → Сверка с таблицей 08.12».<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Показать и применить 08.12</button></div></div>`;
+ if(me().admin&&xlsxImportRank()===2)html+=`<div class="msg w" id="xlsxImport1208Banner"><b>Обновление таблиц 08.12.2026</b><br>Добавит заказы и отгрузки за 01–07.12 после предпросмотра. Остатки и сварка не изменятся.<div class="line" style="margin-top:8px"><button class="p" id="xlsx-import-1208" onclick="doXlsxImport1208(false)">Показать и применить 08.12</button></div></div>`;
  else if(me().admin&&xlsxImportRank()>=3)html+=`<div class="msg ok">Обновление таблиц 08.12.2026 уже выполнено. <button id="xlsx-import-1208-again" onclick="doXlsxImport1208(true)" style="margin-left:8px;min-height:36px">Повторить 08.12</button></div>`;
- if(me().admin&&xlsxImportRank()<1&&D.inventoryApplied!=='2026-11-09')html+=`<div class="msg w"><b>Применить инвентарь 09.11.2026</b><br>Более новая таблица (29.11) заменит эти остатки стаканов и рупоров, если её импортировать. Имеет смысл только если импорт 29.11 делать не будете. Общие детали не трогает.<div class="line" style="margin-top:8px"><button class="p" onclick="doInvApply(false)">Применить инвентарь 09.11</button></div></div>`;
- else if(me().admin&&D.inventoryApplied==='2026-11-09'&&xlsxImportRank()<1)html+=`<div class="msg ok">Инвентарь 09.11.2026 уже применён. Есть более новая таблица — см. импорт 29.11 выше. <button onclick="doInvApply(true)" style="margin-left:8px;min-height:36px">Повторить 09.11</button></div>`;
+ if(me().admin&&xlsxImportRank()<1&&D.inventoryApplied!=='2026-11-09')html+=`<div class="msg w"><b>Применить инвентарь 09.11.2026</b><br>Старые данные: импорт 29.11 заменит эти остатки стаканов и рупоров.<div class="line" style="margin-top:8px"><button class="p" onclick="doInvApply(false)">Применить инвентарь 09.11</button></div></div>`;
+ else if(me().admin&&D.inventoryApplied==='2026-11-09'&&xlsxImportRank()<1)html+=`<div class="msg ok">Инвентарь 09.11.2026 уже применён. <button onclick="doInvApply(true)" style="margin-left:8px;min-height:36px">Повторить 09.11</button></div>`;
  if(me().admin&&!localStorage.getItem('sprut_migrated')){let o;try{o=JSON.parse(localStorage.getItem('sprut_crm_v1'))}catch(e){}
   if(o&&o.stock)html+=`<div class="msg w">Локальные данные прошлой версии (${(o.orders||[]).length} заказов). <div class="line" style="margin-top:8px"><button class="p" onclick="doMig()">Импортировать в облако</button><button onclick="localStorage.setItem('sprut_migrated','skip');render()">Не нужно</button></div></div>`}
  return html}
@@ -999,10 +1006,10 @@ function reconCard(){if(!me().admin||xlsxImportRank()<2||typeof XLSX_IMPORT_2026
  const unc=Object.entries(S.hornsUnclear||{}).map(([k,v])=>`<li>${esc(partName(D,k))}: в таблице «${esc(v)}» (в приложении ${D.stock[k]||0}) — непонятная запись, не сверялась</li>`).join('');
  const w=reconWeldRows();
  const weldHtml=`<table class="data"><thead><tr><th>Сварщик · партия</th><th class="num">В приложении</th><th class="num">В таблице</th></tr></thead><tbody>${w.map(r=>`<tr><td>${esc(r.group)} · ${esc(r.code)}</td><td class="num">${r.app==null?'нет в приложении':r.app}</td><td class="num">${r.sheet}</td></tr>`).join('')}</tbody></table>`;
- return`<div class="card" id="recon-card"><h2>Сверка с таблицей 08.12</h2><p class="small">Только просмотр. Склад по таблице не перезаписывается, пока вы сами не нажмёте «Выставить» у конкретной позиции (будет запись в журнале). Расхождение нормально: в таблице приход со сварки и ручные правки, которых в приложении могло не быть.</p>
+ return`<div class="card" id="recon-card"><h2>Сверка с таблицей 08.12</h2><p class="small">Старая таблица. «Выставить» заменяет остаток выбранной позиции.</p>
  <h3>Стаканы и рупоры (${bad.length} расходятся из ${R.rows.length})</h3><div class="tablewrap">${stockHtml}</div>${unc?`<ul class="small">${unc}</ul>`:''}
  <p class="small">В таблице также: 3.5-4.5 — ${S.cup3545||0} стаканов, ${S.horn3545||0} рупоров (типа в CRM нет); краска ${S.paint}, грунт ${S.primer} (единицы не указаны, не сверялись).</p>
- <h3>Сварка: остаток у сварщика</h3><div class="tablewrap">${weldHtml}</div><p class="small">В таблице новый учёт: колонки Аватом / Дмитро / Правий / 4 БОП. «Аватом» сопоставлено с первым сварщиком (Сварщик 1); «Правий» и «4 БОП» в приложении не заведены. Сварка не импортируется.</p></div>`}
+ <h3>Сварка: остаток у сварщика</h3><div class="tablewrap">${weldHtml}</div><p class="small">Сварка из этой таблицы не импортируется. «Аватом» — Сварщик 1.</p></div>`}
 async function doReconSet(k,v){if(!confirm('Выставить «'+partName(D,k)+'» = '+v+' по таблице 08.12 (сейчас '+(D.stock[k]||0)+')? Будет запись в журнале движения склада.'))return;
  try{await FB.adjust(k,+v,'set','Сверка с таблицей 08.12');ok('Выставлено: '+partName(D,k)+' = '+v)}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 async function doXlsxImport30(force){const msg=force?'Повторить обновление 30.11.2026? Уже записанные отгрузки не дублируются и склад повторно не списывается. Заказы из приложения не трогаются.':'Применить обновление 30.11.2026: новый заказ Одесса (20 антенн), отгрузки 30.11 на 39 антенн со списанием склада, пометка «Не фарб» для Дмитра? Ноябрьская история сохранится. 1 шт. Торо 3.5-4.5 не будет импортирована.';
@@ -1033,7 +1040,7 @@ function connRangesFor(cid){return connRanges().filter(t=>cmaPartFor(t.id,D)===c
 function otherChoices(){return[...connItems(D),...(D.shared||[]).filter(p=>p.id==='m24'&&!p.archived)]}
 function fracItem(k){return k==='paint'||k==='primer'}
 function otherItems(){const out=connItems(D);
- ['m24','cap'].forEach(id=>{const p=(D.shared||[]).find(x=>x.id===id);if(p&&!p.archived)out.push(p)});
+ ['m24'].forEach(id=>{const p=(D.shared||[]).find(x=>x.id===id);if(p&&!p.archived)out.push(p)});
  (D.shared||[]).forEach(p=>{if(!out.includes(p)&&!p.archived&&!OLD_CMA_IDS.includes(p.id)&&!isBelt(p)&&p.id!=='mesh'&&p.id!=='paint'&&p.id!=='primer')out.push(p)});
  return out}
 function tileKeys(id){const ks=[];
@@ -1108,10 +1115,10 @@ function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
  let sub='';
  
  const head=k&&findPart(D,k).p
-  ?`<div>${sub}<div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${fmtN(D.stock[k]||0)} ${esc(partUnit(D,k))}</b></div>${pic.tile==='other'&&k&&CONN_IDS_V14.includes(k)?`<div class="small" id="selShared">Используется для диапазонов: ${esc(connRangesForItem(k).join(', ')||'—')} ГГц</div>`:''}</div>`
+  ?`<div>${sub}<div class="tiletitle selname-action" id="selName">${esc(partName(D,k))}</div><div class="selstock" id="selStock">Сейчас на складе: <b class="${(D.stock[k]||0)<=0?'zero':''}">${fmtN(D.stock[k]||0)} ${esc(partUnit(D,k))}</b></div>${pic.tile==='other'&&k&&CONN_IDS_V14.includes(k)?`<div class="small" id="selShared">Диапазоны: ${esc(connRangesForItem(k).join(', ')||'—')} ГГц</div>`:''}</div>`
   :`<div><div class="tiletitle">${esc(t.label)}</div></div>`;
  if(pic.tile==='ant'){const plan=antennaPlan(D,pic.typeId,pic.dbi,pic.conn,1);
-  return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle selname-action" id="selName">Антенна ${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,1).replace(/^1 антенна /,''))}</div><div class="selstock">Списание деталей за сделанные антенны</div></div></div>
+  return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt=""><div><div class="tiletitle selname-action" id="selName">Антенна ${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,1).replace(/^1 антенна /,''))}</div></div></div>
 <div class="bigpair"><button class="bigbtn out" id="btnAntOut" onclick="startFlow('out')">Списать</button></div>
 <div class="small" id="antPerOne">На 1 антенну: ${plan.map(x=>esc(x.name)+' ×'+fmtN(x.qty)+' '+esc(x.unit)).join(', ')}</div></div>`}
  const actions=k&&findPart(D,k).p
@@ -1158,9 +1165,9 @@ ${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.don
  if(pic.dbi!=null&&st!=='dbi'&&!isND(pic.dbi))crumb.push(pic.dbi+' дБи');
  if(pic.conn!=null&&st!=='conn')crumb.push(pic.conn==='VTX'?'VTX':pic.conn+' разъём.');
  if((st==='qty'||st==='aqty'||st==='confirm')&&pic.mode)crumb.push(out?'Списать':'Добавить');
- return`<div class="tilepage flow">${backBtn()}<div class="crumb">${esc(crumb.join(' · '))}</div><h2 class="steptitle">${title}</h2>${body}</div>`}
+ return`<div class="tilepage flow">${backBtn()}${['qty','aqty','confirm'].includes(st)?'':`<div class="crumb">${esc(crumb.join(' · '))}</div>`}<h2 class="steptitle">${title}</h2>${body}</div>`}
 function menuHtml(){if(!menuOpen)return'';
- const items=[['today','Сегодня (сводка)'],['crm','Заказы и клиенты'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
+ const items=[['today','Сегодня'],['crm','Заказы и клиенты'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё']];
  return`<div class="menu-bg" onclick="menuOpen=false;render()"></div><div class="menu-pop" id="menuPop">${items.map(([v,l])=>`<button onclick="menuGo('${v}')">${l}</button>`).join('')}<button onclick="logout()">Выйти</button></div>`}
 function menuGo(v){menuOpen=false;if(typeof pricePage!=='undefined')pricePage=false;if(['orders','crm','order','hist'].includes(v)){go(v);return}view=v;navPush();render();scrollTo(0,0)}
 function go(v){menuOpen=false;const before=view;const r=goInner(v);if(view!==before||true)navPush();return r}
@@ -1175,19 +1182,19 @@ function invView(){const t=D.types.find(x=>x.id===invTab);if(!t&&invTab!=='share
  let body='';
  if(invTab==='shared'){const items=blankItems(D);const sumS=items.reduce((s,x)=>s+x.stock,0),sumE=items.reduce((s,x)=>s+x.expected,0);
   const blanks=`<details class="vsec" ${blanksOpen?'open':''} ontoggle="blanksOpen=this.open"><summary>Части рупора · на складе ${sumS} · ожидается ${sumE}</summary>
-<p class="small">Сначала позиции с наличием, затем по порядку 3-4 14, 3-4 16… Две части = один готовый рупор после сварки. «Ждём поставку» — от фрезеровщика, «Получили» зачисляет на склад.</p>
+<p class="small">2 части = 1 рупор</p>
 ${stockTable(items.map(it=>{const acts=`<span class="acts"><button onclick="blanksOpen=true;adjDlg('${it.key}')">Изменить</button><button onclick="expectDlg('${it.typeId}','${it.dbi}','add')">Ждём поставку</button><button onclick="expectDlg('${it.typeId}','${it.dbi}','recv')" ${it.expected? '':'disabled style="opacity:.45"'}>Получили</button></span>`;
   return rowP(it.key,it.label,'',acts)}).join(''))}
 </details>${expDlgHtml()}`;
   body=`<div class="card"><h2>Общие комплектующие</h2>${stockTable(D.shared.filter(p=>!p.archived).map(p=>rowP(p.id,p.name,'мин. '+(D.thr[p.id]||0)+' '+p.unit+' · '+sharedQtyHint(p))).join(''))||'<p class="small">Нет деталей</p>'}${blanks}</div>`}
- else if(t){const ghzParts=(t.parts||[]).map(p=>rowP(t.id+'|'+p.id,p.name,'мин. '+(D.thr[t.id+'|'+p.id]||0)+' · на 1 ант.: '+p.qty)).join('');
-  const cups=cupVariants(t).map(c=>{const ck=t.id+'|'+c+'|cup';return rowP(ck,c==='VTX'?'Стакан '+String(t.name).replace(/\s*ГГц\s*/,'')+' VTX':'Стакан · '+c+' разъём.',(c==='VTX'?'только склад, не входит в антенны и заказы · ':'общий на весь '+esc(t.name)+' · ')+'мин. '+(D.thr[ck]||0))}).join('');
+ else if(t){const ghzParts=(t.parts||[]).filter(p=>!removedPlugPart(p)).map(p=>rowP(t.id+'|'+p.id,p.name,'мин. '+(D.thr[t.id+'|'+p.id]||0)+' · на 1 ант.: '+p.qty)).join('');
+  const cups=cupVariants(t).map(c=>{const ck=t.id+'|'+c+'|cup';return rowP(ck,c==='VTX'?'Стакан '+String(t.name).replace(/\s*ГГц\s*/,'')+' VTX':'Стакан · '+c+' разъём.',(c==='VTX'?'только склад · ':'')+'мин. '+(D.thr[ck]||0))}).join('');
   const horns=(t.dbis||[]).map(dbi=>{const hk=t.id+'|'+dbi+'|horn';
    const pipe=hornPipe(D,t.id,dbi);const warn=cls(hk)!=='ok'&&keyInUse(D,hk);
    return`<details class="vsec" open><summary>${isND(dbi)?'Рупор '+esc(String(t.name).replace(/\s*ГГц\s*/,'')):dbi+' дБи'} ${warn?'⚠️':''}</summary>${stockTable(rowP(hk,'Готовый рупор','×'+(D.vbom?.horn?.qty??1)+' на антенну · мин. '+(D.thr[hk]||0)))}
-<p class="small">На сварке: ${pipe.welding}. Части рупора — в разделе «Общие».</p>
+<p class="small">На сварке: ${pipe.welding}</p>
 <button class="btn-w" onclick="goParts('${t.id}','${dbi}')">Перейти к частям</button></details>`}).join('');
-  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы (на весь диапазон)</h3>${stockTable(cups)}<h3>Готовые рупоры по дБи</h3>${horns}<p class="small"><button onclick="goParts('${t.id}','${(t.dbis||[14])[0]}')">Перейти к частям</button></p>${ghzParts?`<h3>Прочее</h3>${stockTable(ghzParts)}`:''}</div>`}
+  body=`<div class="card"><h2>Антенна ${esc(t.name)}</h2><h3>Стаканы</h3>${stockTable(cups)}<h3>Готовые рупоры</h3>${horns}${(t.dbis||[]).length?'':`<p class="small"><button onclick="goParts('${t.id}','${t.dbis?.[0]||14}')">Перейти к частям</button></p>`}${ghzParts?`<h3>Прочее</h3>${stockTable(ghzParts)}`:''}</div>`}
  const buys=buyAlertVisible()?liveShortfalls(D):[];
  return`${lowBanner()}${buys.length?`<div class="msg e" id="buyNeed"><b>Докупить по заказам в работе</b><table style="margin-top:6px"><tr><th>Деталь</th><th>Не хватает</th></tr>${buys.map(p=>{const hint=hornShortHint(D,p.key);return`<tr><td>${esc(p.name)}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td class="zero">${p.short}</td></tr>`}).join('')}</table><button class="p btn-w" style="margin-top:8px" onclick="dismissBuy()">Уже решено</button></div>`:''}<div class="tabs"><button class="${invTab==='shared'?'on':''}" onclick="invTab='shared';render()">Общие</button>${D.types.map(t=>`<button class="${invTab===t.id?'on':''}" onclick="invTab='${t.id}';render()">${esc(t.name)}${warnType(t)?' ⚠️':''}</button>`).join('')}</div>${body}`}
 function warnType(t){return allKeys({types:[t],shared:[],vbom:D.vbom}).some(k=>cls(k)!=='ok'&&keyInUse(D,k))}
@@ -1198,9 +1205,9 @@ function expDlgHtml(){if(!expDlg)return'';
  const{typeId,dbi,mode}=expDlg,ek=expectKey(typeId,dbi),bk=blankKey(typeId,dbi);
  const have=(D.expected||{})[ek]||0,stock=D.stock[bk]||0,title=mode==='add'?'Ждём поставку':'Получили от поставщика';
  return`<div class="card" id="edlg" style="margin-top:10px"><h2>${title}</h2>
-<p>Тип: <b>${esc(hornLabel(typeId,dbi))}</b><br>Части на складе: <b>${stock}</b> · ожидается: <b>${have}</b></p>
+<p><b>${esc(hornLabel(typeId,dbi))}</b><br>Части на складе: <b>${stock}</b> · ожидается: <b>${have}</b></p>
 <label class="small">Количество частей</label><input id="exqty" type="number" min="1" step="1" value="${mode==='recv'?have||1:1}">
-<p class="small">${mode==='add'?'Прибавится к «ожидается». Когда детали приедут — нажмите «Получили».':'Спишется из «ожидается» и добавится к частям на складе. Можно принять не всё сразу.'}</p>
+
 <div class="line"><button onclick="expDlg=null;blanksOpen=true;render()">Отмена</button><button class="p" onclick="doExpect()">${mode==='add'?'Записать ожидание':'Зачислить на склад'}</button></div></div>`}
 async function doExpect(){const q=$('#exqty')&&$('#exqty').value;try{
   if(expDlg.mode==='add'){const r=await FB.expectAdd(expDlg.typeId,expDlg.dbi,q);ok('Ожидается '+r.n+' частей «'+hornLabel(expDlg.typeId,expDlg.dbi)+'» (всего '+r.expected+')')}
@@ -1254,12 +1261,12 @@ function buyAlertVisible(){const list=liveShortfalls(D);if(!list.length)return f
 async function dismissBuy(){if(!confirm('Точно убрать это сообщение?'))return;try{await FB.dismissBuyAlert();ok('Сообщение скрыто')}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
 function partsBlock(o){if(isReserveOrder(o)){const remLines=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);
   const rem=requirements(D,remLines);const resNeed={};rem.forEach(x=>resNeed[x.key]=x.need);
-  const parts=o.parts||[];
+  const parts=(o.parts||[]).filter(p=>!removedPlugRecord(D,p));
   if(!parts.length&&!rem.length)return`<p class="small">Пока нет резерва.</p>`;
   const keys=[...new Set([...parts.map(p=>p.key),...rem.map(x=>x.key)])];
   return`<table><tr><th>Деталь</th><th>Нужно</th><th>Обещано (остаток)</th><th>Списано</th></tr>${keys.map(k=>{const p=parts.find(x=>x.key===k)||{need:resNeed[k]||0,deducted:0,name:partName(D,k)};const need=isOpenOrder(o)&&CONN_IDS_V14.includes(k)?fmtN(r3((+p.deducted||0)+(resNeed[k]||0))):(p.need??'—');return`<tr><td>${esc(p.name||partName(D,k))}</td><td>${need}</td><td>${resNeed[k]||0}</td><td>${p.deducted||0}</td></tr>`}).join('')}</table>`}
- const parts=o.parts||[];if(!parts.length)return`<p class="small">Нет данных о списании (старый заказ).</p>`;
- return`<table><tr><th>Деталь</th><th>Нужно</th><th>Списано</th><th>Докупить</th></tr>${parts.map(p=>`<tr><td>${esc(p.name||partName(D,p.key))}</td><td>${p.need??'—'}</td><td>${p.deducted??'—'}</td><td class="${p.short?'zero':''}">${p.short||'—'}</td></tr>`).join('')}</table>${(o.shortfalls||[]).length?`<p class="small zero">Требуется докупка: ${o.shortfalls.map(p=>esc(p.name)+' ×'+p.short).join(', ')}</p>`:''}`}
+ const parts=(o.parts||[]).filter(p=>!removedPlugRecord(D,p)),sf=(o.shortfalls||[]).filter(p=>!removedPlugRecord(D,p));if(!parts.length)return`<p class="small">Нет данных о списании (старый заказ).</p>`;
+ return`<table><tr><th>Деталь</th><th>Нужно</th><th>Списано</th><th>Докупить</th></tr>${parts.map(p=>`<tr><td>${esc(p.name||partName(D,p.key))}</td><td>${p.need??'—'}</td><td>${p.deducted??'—'}</td><td class="${p.short?'zero':''}">${p.short||'—'}</td></tr>`).join('')}</table>${sf.length?`<p class="small zero">Требуется докупка: ${sf.map(p=>esc(p.name)+' ×'+p.short).join(', ')}</p>`:''}`}
 function shipListHtml(o){const ships=o.shipments||[];if(!ships.length)return'<p class="small">Пока нет отгрузок.</p>';
  return`<table><tr><th>Дата</th><th>Что отгрузили</th><th>Кто</th></tr>${ships.map(s=>`<tr><td class="small">${fmtD(s.date)||fmt(s.ts)}</td><td>${(s.lines||[]).map(x=>esc((x.label||x.variant||'')+' ×'+x.qty)).join('<br>')}${s.note?'<br><span class="small">'+esc(s.note)+'</span>':''}</td><td class="small">${esc(s.user||'')}</td></tr>`).join('')}</table>`}
 function shipFormHtml(o){if(!shipDlg||shipDlg.oid!==o._id)return'';
@@ -1295,7 +1302,7 @@ async function doShip(oid){const o=(D.orders||[]).find(x=>x._id===oid);if(!o||!s
 function orderRow(o,mode){return orderCard(o,mode)}
 function orderCard(o,mode){const open=orderOpen===o._id;const d=daysLeft(o.deadline);const rowCls=d!=null&&d<0?'over':d!=null&&d<=2?'near':'';
  const tot=orderTotals(o);const stage=orderStage(o);
- const live=isReserveOrder(o)?(()=>{const rem=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);return requirements(D,rem).filter(x=>x.short>0)})():((o.shortfalls||[]).filter(p=>p.short>0));
+ const live=isReserveOrder(o)?(()=>{const rem=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);return requirements(D,rem).filter(x=>x.short>0)})():((o.shortfalls||[]).filter(p=>p.short>0&&!removedPlugRecord(D,p)));
  const shortTxt=live.length?'<div class="small zero">Не хватает: '+live.slice(0,3).map(p=>esc(p.name||partName(D,p.key))+' ×'+p.short).join(', ')+(live.length>3?'…':'')+'</div>':'';
  const acts=[];
  if(isOpenOrder(o)){
@@ -1311,12 +1318,12 @@ function orderCard(o,mode){const open=orderOpen===o._id;const d=daysLeft(o.deadl
 <div class="small">Срок: ${fmtD(o.deadline)} · Отгружено ${tot.shipped} из ${tot.total}${shipDates(o).length?' · '+shipDates(o).map(fmtD).join(', '):''}</div>
 ${shortTxt}
 ${acts.length?`<div class="acts" style="margin-top:8px" onclick="event.stopPropagation()">${acts.join('')}</div>`:''}
-${open?`<div style="margin-top:8px"><button onclick="event.stopPropagation();openOrder('${esc(o._id)}')">Открыть заказ и цены</button>${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}<p class="small">▲ Нажмите карточку, чтобы свернуть</p></div>`:''}
+${open?`<div style="margin-top:8px"><button onclick="event.stopPropagation();openOrder('${esc(o._id)}')">Открыть заказ и цены</button>${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}</div>`:''}
 </div>`}
 function ordersTable(list,empty){if(!list.length)return empty;
  return`<div class="tablewrap"><table class="data"><thead><tr><th>Клиент</th><th>№</th><th>Статус</th><th>Позиции</th><th>Срок</th><th>Отгрузка</th><th></th></tr></thead><tbody>
 ${list.map(o=>{const tot=orderTotals(o);const d=daysLeft(o.deadline);const rowCls=(d!=null&&d<0?'over':d!=null&&d<=2?'near':'')+(orderOpen===o._id?' is-open':'');
-  const live=isReserveOrder(o)?(()=>{const lim=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);return requirements(D,lim).filter(x=>x.short>0)})():((o.shortfalls||[]).filter(p=>p.short>0));
+  const live=isReserveOrder(o)?(()=>{const lim=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);return requirements(D,lim).filter(x=>x.short>0)})():((o.shortfalls||[]).filter(p=>p.short>0&&!removedPlugRecord(D,p)));
   const short=live.length?'<div class="small zero">Не хватает</div>':'';
   const stage=orderStage(o);const acts=[];
   if(isOpenOrder(o)){if(stage==='new')acts.push(`<button onclick="event.stopPropagation();doStartWork('${o._id}')">В работу</button>`);
@@ -1335,8 +1342,8 @@ function ordersView(){if(showForm&&!isDesk())return`<div class="card"><button cl
  const list=sortOrders(filtered,oSort,oDir,oFilter);
  const chips=[['open','Текущие'],['new','Новый'],['active','В работе'],['partial','Частично отгружен'],['done','Выполнен'],['cancelled','Отменён']];
  const empty=oChip==='open'||oChip==='new'||oChip==='active'||oChip==='partial'
-  ?'<div class="card"><p>Нет таких заказов.</p><p class="small">Нажмите «+ Новый заказ», чтобы оформить первый.</p></div>'
-  :'<div class="card"><p>Пока пусто.</p><p class="small">Выполненные и отменённые заказы появятся здесь.</p></div>';
+  ?'<div class="card"><p>Нет таких заказов.</p></div>'
+  :'<div class="card"><p>Пока пусто.</p></div>';
  const toolbar=`<div class="card"><h2>Заказы</h2>
 <button id="new-order" class="p btn-w" onclick="startNewOrder()">+ Новый заказ</button>
 <div class="chips">${chips.map(([id,lab])=>`<button class="${oChip===id?'on':''}" onclick="oChip='${id}';orderOpen=null;render()">${lab}</button>`).join('')}</div>
@@ -1358,20 +1365,20 @@ function groupStockLog(log){const items=[],idx=new Map();const re=/^(Заказ|
   if(m){const key=l.group?('g:'+l.group):(m[1]+'#'+m[2]);if(idx.has(key)){const g=items[idx.get(key)];g.lines.push(l);g.net+=(+l.delta||0)}
    else{idx.set(key,items.length);items.push({type:'group',key,label:l.group?m[1]:(m[1]+' #'+m[2]),action:m[1],oid:+m[2],ts:l.ts,user:l.user,lines:[l],net:+l.delta||0})}}
   else items.push({type:'row',line:l})});return items}
-function logRowsHtml(){const items=groupStockLog(D.log);if(!items.length)return'<tr><td class="small">Пусто</td></tr>';
+function logRowsHtml(){const items=groupStockLog((D.log||[]).filter(l=>!removedPlugRecord(D,l)));if(!items.length)return'<tr><td class="small">Пусто</td></tr>';
  return items.map(it=>{if(it.type==='row'){const l=it.line;return`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.name||partName(D,l.key))}<br><span class="small">${esc(l.kind)}</span></td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td></tr>`}
   const open=logOpen===it.key;const netCls=it.net<0?'low':it.net>0?'ok':'';
   const head=`<tr style="cursor:pointer" onclick="logOpen=logOpen==='${it.key}'?null:'${it.key}';render()"><td class="small">${fmt(it.ts)}<br>${esc(it.user)}</td><td><b>${esc(it.label)}</b> · ${it.lines.length} поз.<br><span class="small">${open?'▲ свернуть':'▼ детали списания'}</span></td><td class="${netCls}">${it.net>0?'+':''}${it.net}</td></tr>`;
   const detail=open?`<tr><td colspan="3" ><table><tr><th>Деталь</th><th>Изменение</th><th class="small">Метка</th></tr>${it.lines.map(l=>`<tr><td>${esc(l.name||partName(D,l.key))}</td><td class="${l.delta<0?'low':'ok'}">${l.delta>0?'+':''}${l.delta}</td><td class="small">${esc(l.kind)}</td></tr>`).join('')}</table></td></tr>`:'';
   return head+detail}).join('')}
 function histView(){oChip='done';view='orders';showForm=false;return ordersView()}
-function logCard(){return`<div class="card"><h2>Движение склада</h2><p class="small">Заказы и отмены — одна строка; нажмите, чтобы увидеть детали. Приход, отгрузки и корректировки — отдельно.</p>
-${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений — они появятся после прихода, отгрузки или правки остатка.</p>'}</div>`}
+function logCard(){return`<div class="card"><h2>Движение склада</h2>
+${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операция</th><th>Итого</th></tr>${logRowsHtml()}</table>`:'<p class="small">Пока нет движений</p>'}</div>`}
 
 function connMapCard(){if(D.schema<14||!connItems(D).length)return'';
  const items=connItems(D);
- return`<div class="card" id="connMapAdmin"><h2>Разъёмы: какой разъём для какого диапазона</h2>
- <p class="small">На каждую антенну списывается 1 разъём, независимо от количества разъёмов (1 или 2). Второй разъём у антенны с двумя разъёмами устанавливается клиентом. Здесь выбирается, какой из трёх разъёмов списывается для каждого диапазона. Изменение действует на новые списания, резервы и отгрузки заказов.</p>
+ return`<div class="card" id="connMapAdmin"><h2>Разъёмы по диапазонам</h2>
+ <p class="small">1 разъём на антенну.</p>
  ${items.map(p=>`<div class="small">${esc(p.name)}: ${fmtN(D.stock[p.id]||0)} ${esc(p.unit||'шт')}</div>`).join('')}
  ${[...(D.types||[])].sort((a,b)=>ghz(a)-ghz(b)).map(t=>`<div class="row" data-connmap="${esc(t.id)}"><span>${esc(ghzLabel(t))}</span><select style="margin:0;width:auto" onchange="setConnMap('${t.id}',this.value)">${items.map(p=>`<option value="${p.id}" ${connItemFor(t.id,D)===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}
  </div>`}
@@ -1382,7 +1389,7 @@ function beltAdminCard(){const mesh=(D.shared||[]).find(p=>p.id==='mesh');const 
 ${mesh?`<div class="row"><span>Сетка · единица</span><input style="margin:0;width:90px" value="${esc(mesh.unit)}" onchange="pSet('','mesh','unit',this.value)"></div>`:'<p class="small">Сетка появится после обновления схемы.</p>'}
 <h3>Типы ленты</h3>${bs.map(p=>`<div class="row"><input style="margin:0" value="${esc(p.name)}" onchange="beltRename('${p.id}',this.value)"><span class="small" style="flex:0 0 auto">${D.stock[p.id]||0} ${esc(p.unit)}</span></div>`).join('')||'<p class="small">Типов пока нет.</p>'}
 <form onsubmit="beltAdd();return false"><div class="line"><input id="beltNew" placeholder="Новый тип, например P150" style="margin:0"><button class="p" style="flex:0 0 auto">Добавить тип</button></div></form>
-<p class="small">Переименование меняет только название, остаток сохраняется. Единицу ленты можно поменять в «Состав» → «Общие».</p></div>`}
+</div>`}
 function beltRename(id,v){v=v.trim();if(!v)return render();const p=(D.shared||[]).find(x=>x.id===id);if(!p)return;p.name=v;saveCfg()}
 function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажите тип ленты');return render()}
  const name=/^лента/i.test(raw)?raw:'Лента для шлифмашинки '+raw;
@@ -1409,7 +1416,7 @@ function tipsHtml(){const done=new Set(dismissedTips());const left=TIPS.filter(t
 function openOrder(oid,chip){const o=(D.orders||[]).find(x=>x._id===oid);if(o){view='crm';menuOpen=false;shipDlg=null;crm={stack:[{p:'menu'},{p:isOpenOrder(o)?'active':'history'},{p:'order',id:oid}]};navPush();render();crmScroll();return}
  view='orders';showForm=false;oChip=chip||'open';orderOpen=oid;shipDlg=null;render();const el=$('#ord_'+oid);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'instant'}),0)}
 async function doStartWork(oid){try{await FB.startWork(oid);ok('Заказ в работе')}catch(e){bad(FB.err?FB.err(e):e.message||e)}render()}
-function homeView(){const tips=tipsHtml();
+function homeView(){const tips='';
  const open=(D.orders||[]).filter(isOpenOrder);
  const overdue=open.filter(o=>daysLeft(o.deadline)<0).sort((a,b)=>daysLeft(a.deadline)-daysLeft(b.deadline));
  const near=open.filter(o=>{const d=daysLeft(o.deadline);return d!=null&&d>=0&&d<=2}).sort((a,b)=>daysLeft(a.deadline)-daysLeft(b.deadline));
@@ -1425,7 +1432,7 @@ function homeView(){const tips=tipsHtml();
  const sendH=send.slice(0,6).map(p=>`<div class="hitem"><span><b>${esc(p.label)}</b><br><span class="small">частей на складе ${p.blanks} (хватит на ${Math.floor(p.blanks/2)} рупоров)</span></span><button class="p" onclick="view='weld';openWeldDlg('send','${p.code||weldCode(p.typeId,p.dbi)}')">Отправить</button></div>`).join('')+(send.length>6?`<p class="small">и ещё ${send.length-6}</p>`:'');
  const recvH=recv.slice(0,6).map(p=>`<div class="hitem"><span><b>${esc(p.label)}</b><br><span class="small">на сварке ${p.welding}</span></span><button class="p" onclick="view='weld';openWeldDlg('recv','${p.code||weldCode(p.typeId,p.dbi)}')">Принять</button></div>`).join('')+(recv.length>6?`<p class="small">и ещё ${recv.length-6}</p>`:'');
  const expH=expo.slice(0,6).map(it=>`<div class="hitem"><span><b>${esc(it.label)}</b><br><span class="small">ожидается ${it.expected}</span></span><button class="p" onclick="expectDlg('${it.typeId}','${it.dbi}','recv')">Получили</button></div>`).join('')+(expo.length>6?`<p class="small">и ещё ${expo.length-6}</p>`:'');
- return`${tips}<div class="hgrid"><div class="card"><h2>Сегодня</h2><p class="small">Что требует внимания. Полный учёт — в «Заказы», «Склад» и «Сварка».</p>
+ return`${tips}<div class="hgrid"><div class="card"><h2>Сегодня</h2>
 <button class="p btn-w" id="home-new" onclick="go('order')">+ Новый заказ</button></div>
 ${sec('h-over','Просроченные заказы',overH,'Нет просроченных заказов.')}
 ${sec('h-near','Срок близко (1–2 дня)',nearH,'Нет заказов с близким сроком.')}
@@ -1435,7 +1442,7 @@ ${sec('h-recv','Пора принять со сварки',recvH,'На свар�
 ${sec('h-exp','Ожидаемые поставки',expH,'Нет ожидаемых поставок.')}</div>`}
 function clientsCard(){const list=[...(D.clients||[])].sort((a,b)=>coll.compare(a.name,b.name));
  const ed=cliEdit;return`<div class="card"><h2>Клиенты</h2>
-${list.map((c,i)=>`<div class="row"><span><b>${esc(c.name)}</b>${c.contact?' · '+esc(c.contact):''}${c.phone?'<br><span class="small">'+esc(c.phone)+'</span>':''}${c.notes?'<br><span class="small">'+esc(c.notes)+'</span>':''}</span>
+${list.map((c,i)=>`<div class="row"><span><b>${esc(c.name)}</b>${crmClientDetail(c,c.contact)&&crmNorm(c.contact)!==crmNorm(c.name)?' · '+esc(c.contact):''}${c.phone?'<br><span class="small">'+esc(c.phone)+'</span>':''}${crmClientDetail(c,c.notes)?'<br><span class="small">'+esc(c.notes)+'</span>':''}</span>
 <span class="line" style="flex:0 0 auto"><button onclick="editCli(${i})">✎</button>${me().admin?`<button class="d" onclick="delCli('${c._id}')">🗑</button>`:''}</span></div>`).join('')||'<p class="small">Клиентов пока нет</p>'}
 ${ed?`<h3>${ed._id?'Изменить':'Новый клиент'}</h3><input id="cn" placeholder="Имя / компания" value="${esc(ed.name||'')}"><input id="cc" placeholder="Контактное лицо" value="${esc(ed.contact||'')}"><input id="cp" placeholder="Телефон" value="${esc(ed.phone||'')}"><textarea id="cnote" placeholder="Заметки">${esc(ed.notes||'')}</textarea>
 <div class="line"><button onclick="cliEdit=null;render()">Отмена</button><button class="p" onclick="saveCli()">Сохранить</button></div>`:`<button class="btn-w" onclick="cliEdit={};render()">+ Добавить клиента</button>`}</div>`}
@@ -1450,16 +1457,16 @@ function adminCards(){const t=D.types.find(x=>x.id===bomTab);if(!t&&bomTab!=='sh
 ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.trim()){D.types.find(x=>x.id==='${tid}').name=this.value.trim();saveCfg();render()}"><button class="d" style="flex:0 0 auto" onclick="tDel('${tid}')">Удалить тип</button></div>
 ${noDbiType(t)?`<p class="small">Рупор ${esc(t.name)} без вариантов дБи.</p>`:`<label class="small">дБи через запятую</label><input value="${(t.dbis||[]).join(',')}" onchange="setDbis('${tid}',this.value)">`}
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
-<p class="small">Готовый рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Части рупора: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
-<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. Разъёмы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9»; на каждую антенну списывается 1 разъём, независимо от количества разъёмов (1 или 2), какой именно — по привязке ниже. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) в архиве и не используются. Заглушка не списывается (норма 0). Винт М24 — 4 на антенну. Краска — 0,1 бал., грунт — 0,05 бал. на антенну.</p>'}
-<table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.filter(p=>tid||!p.archived).map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
+<p class="small">Рупор ×${D.vbom?.horn?.qty??1} · стакан ×${D.vbom?.cup?.qty??1} на антенну</p>
+<h3>Детали на весь ${esc(t.name)}</h3>`:''}
+<table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.filter(p=>!removedPlugPart(p)&&(tid||!p.archived)).map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
 <td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" step="0.01" inputmode="decimal" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
 <td><input style="margin:0;width:64px" type="number" value="${D.thr[k]||0}" onchange="if(+this.value>=0){D.thr['${k}']=+this.value;saveCfg()}"></td><td><button class="d" onclick="pDel('${tid}','${p.id}')">✕</button></td></tr>`}).join('')}</table>
 <form onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/бал.)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
 ${t?'':`<h3>Нормы рупора / стакана</h3><div class="line"><label class="small">Рупор ×<input type="number" style="margin:0" value="${D.vbom?.horn?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.horn=D.vbom.horn||{name:'Рупор',unit:'шт'};D.vbom.horn.qty=+this.value||1;D.vbom.horn.name='Рупор';saveCfg()"></label>
 <label class="small">Стакан ×<input type="number" style="margin:0" value="${D.vbom?.cup?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.cup=D.vbom.cup||{name:'Стакан',unit:'шт'};D.vbom.cup.qty=+this.value||1;saveCfg()"></label></div>
-<p class="small">Части рупора учитываются отдельно (кнопка «Изменить»); на антенну не списываются — только через сварку → готовый рупор.</p>`}</div>${partnersCard()}`}
+<p class="small">Части рупора списываются только при отправке на сварку.</p>`}</div>${partnersCard()}`}
 function setDbis(tid,val){const t=D.types.find(x=>x.id===tid);if(noDbiType(t)){alert('У рупоров '+t.name+' пока нет вариантов дБи');return render()}const arr=val.split(/[,;\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b);if(!arr.length)return alert('Нужен хотя бы один дБи');if(arr.some(x=>retiredVariant(tid,x))){bad('Этот вариант больше не производится и находится в архиве');return render()}
  const removed=(t.dbis||[]).filter(x=>!arr.includes(x));if(removed.length&&!confirm('Удалить варианты дБи '+removed.join(', ')+' и их остатки?'))return render();
  removed.forEach(dbi=>{delete D.stock[tid+'|'+dbi+'|horn'];delete D.thr[tid+'|'+dbi+'|horn'];delete D.stock[tid+'|'+dbi+'|blank'];delete D.thr[tid+'|'+dbi+'|blank']});
@@ -1497,7 +1504,7 @@ function editPartner(i){const list=[...(D.partners||[])].sort((a,b)=>coll.compar
 async function savePartner(){try{await FB.savePartner({_id:partEdit&&partEdit._id,name:$('#pnw').value});partEdit=null;ok('Партнёр сохранён')}catch(e){bad(FB.err(e))}render()}
 async function togPartner(id,activate){try{await FB.savePartner({_id:id,active:!!activate});ok(activate?'Партнёр возвращён':'В архиве')}catch(e){bad(FB.err(e))}render()}
 async function delPartner(id){if(!me().admin)return;if(!confirm('Удалить партнёра? Записи сварки останутся.'))return;try{await FB.delPartner(id);ok('Удалён')}catch(e){bad(FB.err(e))}render()}
-function weldView(){if(needsMig(D))return`<div class="card"><p class="small">Сначала обновите схему склада (баннер выше) — появятся партнёры и учёт сварки.</p></div>`;
+function weldView(){if(needsMig(D))return`<div class="card"><p class="small">Сначала обновите схему склада.</p></div>`;
  const partners=activePartners();const map=weldMap();
  const ghzFilter=weldGhz==='sheet'?WELD_SHEET_GHZ:null;
  let codes=listWeldCodes(D,ghzFilter);
@@ -1511,18 +1518,18 @@ function weldView(){if(needsMig(D))return`<div class="card"><p class="small">С�
   const by=p.partners.length?p.partners.map(x=>esc(x.name)+' '+x.rem).join(', '):'никого';
   return`<div class="prow"><b>${esc(p.label)}</b>${p.expected?` <span class="small">ожидается ${p.expected} ч.</span>`:''}
 <div class="pipe"><div class="step"><span class="small">части на складе</span><b class="${p.blanks?'ok':'zero'}">${p.blanks}</b></div><div class="arr">→</div>
-<div class="step"><span class="small">на сварке</span><b class="${p.welding?'low':''}">${p.welding}</b><div class="small">${p.welding?by:'—'}</div></div><div class="arr">→</div>
+<div class="step"><span class="small">на сварке</span><b class="${p.welding?'low':''}">${p.welding}</b>${p.welding?`<div class="small">${by}</div>`:''}</div><div class="arr">→</div>
 <div class="step"><span class="small">готовые рупоры</span><b class="${p.horns?'ok':'zero'}">${p.horns}</b></div></div>
 <div class="line" style="margin-top:8px"><button onclick="openWeldDlg('send','${p.code||weldCode(p.typeId,p.dbi)}')">Отправить</button><button ${p.welding?'':'disabled style="opacity:.45"'} onclick="openWeldDlg('recv','${p.code||weldCode(p.typeId,p.dbi)}')">Принять</button></div></div>`}).join('')||'<p class="small">Нет строк по фильтру.</p>';
  const dlg=weldDlgHtml();
  const pTot=partners.map(pr=>{let rec=0,ret=0;codes.forEach(c=>{const w=weldRec(pr._id,c.code,map);rec+=+w.received||0;ret+=+w.returned||0});return{name:pr.name,received:rec,returned:ret,rem:Math.max(0,rec-ret)}});
  return`<div class="card"><h2>Сварка</h2>
-<p class="small">Части на складе → на сварке у партнёра → готовые рупоры. Отправили N рупоров: −2N частей, на сварке +N. Приняли M: со сварки −M, готовые рупоры +M. Неполный возврат так и остаётся «на сварке».</p>
+<p class="small">1 рупор = 2 части</p>
 <div class="line"><button class="p" onclick="openWeldDlg('send')">Отправить</button><button class="p" onclick="openWeldDlg('recv')">Принять</button></div>
 ${dlg}
 <div class="line" style="flex-wrap:wrap"><select style="max-width:170px" onchange="weldFilter=this.value;render()"><option value="act" ${weldFilter==='act'?'selected':''}>С наличием / движением</option><option value="rem" ${weldFilter==='rem'?'selected':''}>На сварке</option><option value="parts" ${weldFilter==='parts'?'selected':''}>Есть части</option><option value="all" ${weldFilter==='all'?'selected':''}>Все типы</option></select>
 <select style="max-width:160px" onchange="weldGhz=this.value;render()"><option value="all" ${weldGhz==='all'?'selected':''}>Все ГГц</option><option value="sheet" ${weldGhz==='sheet'?'selected':''}>5–9 ГГц</option></select></div>
-<div class="pipe" style="margin:10px 0"><div class="step"><span class="small">части на складе, сумма</span><b>${totals.blanks}</b></div><div class="arr">→</div><div class="step"><span class="small">на сварке</span><b class="${totals.welding?'low':''}">${totals.welding}</b></div><div class="arr">→</div><div class="step"><span class="small">готовые рупоры, сумма</span><b>${totals.horns}</b></div></div>
+<div class="pipe" style="margin:10px 0"><div class="step"><span class="small">всего частей</span><b>${totals.blanks}</b></div><div class="arr">→</div><div class="step"><span class="small">на сварке</span><b class="${totals.welding?'low':''}">${totals.welding}</b></div><div class="arr">→</div><div class="step"><span class="small">всего рупоров</span><b>${totals.horns}</b></div></div>
 ${cards}
 <p class="small">По партнёрам: ${pTot.map(t=>esc(t.name)+' — отправили '+t.received+', вернули '+t.returned+', на сварке '+t.rem).join('; ')||'—'}${totals.expected?' · ожидается частей: '+totals.expected:''}.</p></div>
 <div class="card"><h2>Журнал сварки</h2><table><tr><th>Когда</th><th>Операция</th><th>Кол-во</th></tr>
@@ -1536,8 +1543,8 @@ function weldHintText(){if(!weldDlg)return'';
  const blanks=parsed?(D.stock[blankKey(parsed.typeId,parsed.dbi)]||0):0;
  const horns=parsed?(D.stock[hornKey(parsed.typeId,parsed.dbi)]||0):0;
  const n=Math.max(1,Math.floor(+weldDlg.qty||1));
- if(weldDlg.mode==='send')return`Сейчас частей: ${blanks} (хватит на ${Math.floor(blanks/2)} рупоров). У партнёра на сварке: ${rem}. Спишется ${2*n} частей, на сварке станет ${rem+n}. Нельзя отправить больше, чем есть частей.`;
- return`У партнёра на сварке: ${rem}. На складе рупоров: ${horns}. Принять можно не больше остатка; после приёмки ${n} рупоров станет ${horns+n}, на сварке останется ${Math.max(0,rem-n)}.`}
+ if(weldDlg.mode==='send')return`Сейчас частей: ${blanks} (хватит на ${Math.floor(blanks/2)} рупоров). У партнёра на сварке: ${rem}. Спишется ${2*n} частей, на сварке станет ${rem+n}. `;
+ return`У партнёра на сварке: ${rem}. На складе рупоров: ${horns}. После приёмки ${n} рупоров станет ${horns+n}, на сварке останется ${Math.max(0,rem-n)}.`}
 function updWeldHint(){if(!weldDlg)return;weldDlg.qty=$('#wqty')&&$('#wqty').value;const el=$('#whint');if(el)el.textContent=weldHintText()}
 function weldDlgHtml(){if(!weldDlg)return'<div id="wdlg"></div>';
  const partners=activePartners();const map=weldMap();
@@ -1564,7 +1571,7 @@ async function doWeld(){const pid=$('#wpartner')&&$('#wpartner').value,code=$('#
 function backup(){return`<div class="card"><h2>Резервная копия</h2><button class="btn-w" onclick="exp()">⬇ Экспорт JSON</button><label class="small">Импорт JSON:</label><input type="file" accept=".json" onchange="imp(this.files[0])"></div>`}
 function exp(){const b=new Blob([JSON.stringify({...D,users:undefined},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sprut-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;f.text().then(async t=>{const n=JSON.parse(t);if(!n.stock)throw 0;if(confirm('Заменить облачные данные этой копией?')){await FB.importLocal(migrate(n));ok('Импортировано');render()}}).catch(()=>{bad('Неверный файл');render()})}
-const APP_VERSION='v42';
+const APP_VERSION='v43';
 if('serviceWorker'in navigator){
  const sw=navigator.serviceWorker;
  let hadController=!!sw.controller,reloading=false,updateReady=false;

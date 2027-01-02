@@ -68,7 +68,7 @@ function priceText(p){return priceKnown(p)?String(p):''}
 function priceCard(){
  const m=priceListMap(),ls=new Set(listVariants(D).map(v=>priceKey({variant:v.id})));
  const keys=[...ls],n=keys.filter(k=>priceKnown(m[k])).length;
- return`<div class="card" id="priceCard"><h2>Цены</h2><p class="small">Цены антенн за 1 шт. Указаны для ${n} из ${keys.length} вариантов.</p><button class="btn-w" id="priceOpen" onclick="priceOpenPage()">Открыть цены</button></div>`;
+ return`<div class="card" id="priceCard"><h2>Цены</h2><p class="small">${n} из ${keys.length} вариантов</p><button class="btn-w" id="priceOpen" onclick="priceOpenPage()">Открыть цены</button></div>`;
 }
 function priceOpenPage(){pricePage=true;priceDraft={};priceError='';navPush();render();crmScroll()}
 function priceClosePage(){
@@ -101,8 +101,8 @@ function pricesView(){
  }).join('');
  const save=admin?`<button class="crm-btn primary" id="priceSave" onclick="priceSave()" ${priceBusy?'disabled':''}>${priceBusy?'Сохраняю…':'Сохранить цены'}</button>`:'';
  return`<div class="crm pr-page" id="pricesView"><div class="crm-top"><button class="backbtn" id="priceBack" onclick="priceClosePage()">← Назад</button></div><h1>Цены</h1>
- <div class="crm-card"><div>Цена за 1 шт. в гривнах (₴). Пустое поле означает, что цена не указана.</div>
- <p class="crm-muted">Начальные цены: <a href="${PRICE_SOURCE}" target="_blank" rel="noopener">spruttactical.com.ua</a>. 1 разъём — RHCP или LHCP, 2 разъёма — RHCP+LHCP. Изменение прайса не меняет уже сохранённые заказы.</p>
+ <div class="crm-card"><div>Цена за 1 шт., ₴</div>
+ <p class="crm-muted">Изменения не затрагивают сохранённые заказы.</p>
  ${admin?'':'<p class="crm-muted">Изменять прайс может только администратор.</p>'}${priceError?`<div class="crm-error">${esc(priceError)}</div>`:''}${save}</div>
  <div class="pr-groups">${groups}</div>${admin?`<button class="crm-btn primary" id="priceSaveBottom" onclick="priceSave()" ${priceBusy?'disabled':''}>${priceBusy?'Сохраняю…':'Сохранить цены'}</button>`:''}</div>`;
 }

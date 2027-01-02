@@ -18,6 +18,7 @@ if(EMU){F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
 const R={pub:F.doc(db,'meta','public'),cfg:F.doc(db,'config','main'),stock:F.doc(db,'stock','main')};
 // login name -> synthetic email (hex of UTF-8 so Cyrillic logins work)
 const email=l=>'u'+[...new TextEncoder().encode(l.trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@sprut.local';
+let plugArchivePending=false;
 let subs=[];const unsub=()=>{subs.forEach(f=>f());subs=[]};
 const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/wrong-password':'Неверный логин или пароль','auth/user-not-found':'Неверный логин или пароль',
 'auth/invalid-email':'Неверный логин','auth/email-already-in-use':'Такой логин уже зарегистрирован в Firebase (удалите его в Console → Authentication)','auth/weak-password':'Пароль слишком простой (мин. 6 символов)',
@@ -28,7 +29,9 @@ async function checkBoot(){try{BOOT=(await F.getDoc(R.pub)).exists()}catch(e){BO
 const docs=s=>s.docs.map(d=>({...d.data(),_id:d.id}));
 function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,xlsxImportApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
  const done=()=>{if(got.cfg&&got.stock){STATUS='ready';if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
- subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=catalogTypes(c.types||[]);if(ME&&ME.admin&&+c.schema>=15&&catalogNeedsArchive(c.types||[])){const owner=D;F.runTransaction(db,async tx=>{const cur=await tx.get(R.cfg);if(cur.exists()&&+cur.data().schema>=15&&catalogNeedsArchive(cur.data().types||[]))tx.update(R.cfg,{types:catalogTypes(cur.data().types||[])})}).catch(e=>{if(D===owner)console.error(e)})}D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.xlsxImportApplied=c.xlsxImportApplied||null;D.xlsxImportAppliedAt=c.xlsxImportAppliedAt||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
+ subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=catalogTypes(c.types||[]);if(ME&&ME.admin&&+c.schema>=15&&catalogNeedsArchive(c.types||[])){const owner=D;F.runTransaction(db,async tx=>{const cur=await tx.get(R.cfg);if(cur.exists()&&+cur.data().schema>=15&&catalogNeedsArchive(cur.data().types||[]))tx.update(R.cfg,{types:catalogTypes(cur.data().types||[])})}).catch(e=>{if(D===owner)console.error(e)})}D.shared=archivePlugParts(c.shared||[]);D.types=D.types.map(t=>Array.isArray(t.parts)?{...t,parts:archivePlugParts(t.parts)}:t);
+  if(ME&&ME.admin&&plugsNeedArchive(c)&&!plugArchivePending){plugArchivePending=true;F.runTransaction(db,async tx=>{const cur=await tx.get(R.cfg);if(!cur.exists())return;const v=cur.data();if(!plugsNeedArchive(v))return;const patch={shared:archivePlugParts(v.shared||[])};if((v.types||[]).some(t=>(t.parts||[]).some(removedPlugPart)))patch.types=v.types.map(t=>Array.isArray(t.parts)?{...t,parts:archivePlugParts(t.parts)}:t);tx.update(R.cfg,patch)}).catch(e=>console.error(e)).finally(()=>{plugArchivePending=false})}
+  D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.xlsxImportApplied=c.xlsxImportApplied||null;D.xlsxImportAppliedAt=c.xlsxImportAppliedAt||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
  const priceRef=F.doc(db,'config','prices'),priceD=D;
  let priceSeedStarted=false;
  subs.push(F.onSnapshot(priceRef,{includeMetadataChanges:true},s=>{
@@ -649,6 +652,7 @@ W.FB={err,email,authError(){return AUTH_ERROR},
   D.types=d.types;D.shared=d.shared;D.thr=d.thr;D.schema=d.schema;D.vbom=d.vbom;D.stock=d.stock;D.expected=d.expected||{};D.weldingSeeded=true;D.inventoryApplied=cfg.inventoryApplied||null;D._migNotes=notes;
   return notes},
  async importLocal(o){migrate(o);if(needsMig(o))runMigrations(o);
+  o.shared=archivePlugParts(o.shared);o.types=(o.types||[]).map(t=>Array.isArray(t.parts)?{...t,parts:archivePlugParts(t.parts)}:t);
   const ops=[[R.cfg,{types:o.types,shared:o.shared,thr:o.thr,schema:o.schema||9,vbom:o.vbom,weldingSeeded:!!o.weldingSeeded,inventoryApplied:o.inventoryApplied||null,xlsxImportApplied:o.xlsxImportApplied||null}],[R.stock,{stock:o.stock,expected:o.expected||{},next:(o.orders.reduce((m,x)=>Math.max(m,x.id||0),0))+1,buyDismissedThrough:o.buyDismissedThrough||0,buyDismissedAt:o.buyDismissedAt||null}],
   ...o.orders.map(x=>[F.doc(db,'orders',String(x.id).padStart(6,'0')),{status:'done',doneAt:x.ts,...x,uid:ME.uid}]),...o.log.map(x=>[F.doc(F.collection(db,'log')),{...x,name:x.name||partName(o,x.key),uid:ME.uid}])];
   for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);ops.slice(i,i+400).forEach(([r,v])=>b.set(r,JSON.parse(JSON.stringify(v))));await b.commit()}}
