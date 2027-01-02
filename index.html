@@ -267,7 +267,7 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 .inv-success{font-size:15px;font-weight:800;color:#111;overflow-wrap:anywhere}
 .inv-history,.inv-small{font-size:13px;color:#444;overflow-wrap:anywhere}
 .inv-issuer{border-top:1px solid #ddd;padding:10px 0;overflow-wrap:anywhere}
-</style></head><body><div id="app"></div>
+</style></head><body><div id="app"><main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main></div>
 <script>
 /*CORE*/
 const TYPES=['3-4','4-5','5-6','6-7','7-8','8-9','10-12'];
@@ -913,7 +913,8 @@ function panelHtml(){if(!isDesk())return'';
 
 function render(){const a=$('#app');if(STATUS==='loading'){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}
 if(STATUS==='noconfig'){a.innerHTML='<main><div class="card msg e" style="margin-top:20vh">Не настроен firebase-config.js</div></main>';return}
-if(!U||!D){a.innerHTML=authView();flash='';return}
+if(STATUS==='autherror'){a.innerHTML=`<main><div class="card" id="authRestoreError" style="margin-top:20vh;text-align:center"><p>Не удалось загрузить данные. Вы остаётесь в системе.</p><p class="small">${esc(FB.authError())}</p><button class="p btn-w" onclick="location.reload()">Повторить</button><button class="btn-w" onclick="logout()">Выйти</button></div></main>`;return}
+if(!U||!D){if(U){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}a.innerHTML=authView();flash='';return}
 if(!lines.length){const v=listVariants(D)[0];lines=[{variant:v?v.id:'3-4|14|1',qty:1}]}
 const picScreen=view==='home'||view==='tile'||view==='flow';
 const crmScreen=view==='crm';

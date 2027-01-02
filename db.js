@@ -1,18 +1,20 @@
 // Firestore/Auth data layer. UI (index.html) holds the in-memory copy D; this module keeps it in sync.
 const V='10.12.2',G=`https://www.gstatic.com/firebasejs/${V}/`;
 const {initializeApp}=await import(G+'firebase-app.js');
-const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword,setPersistence,browserLocalPersistence}=await import(G+'firebase-auth.js');
+const {connectAuthEmulator,getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword,setPersistence,browserLocalPersistence}=await import(G+'firebase-auth.js');
 const F=await import(G+'firebase-firestore.js');
 const {firebaseConfig}=await import('./firebase-config.js');
 const W=window;
 if(!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith('PASTE')){W.STATUS='noconfig';STATUS='noconfig';render();throw Error('no config')}
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const EMU=new URLSearchParams(location.search).has('emu');
+// Connect before restoring a saved session, which may refresh the user's token.
+if(EMU)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
 let db;
 if(EMU){db=F.initializeFirestore(app,{localCache:F.memoryLocalCache()})}
 else{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
 await setPersistence(auth,browserLocalPersistence);
-if(EMU){const A=await import(G+'firebase-auth.js');A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
+if(EMU){F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
 const R={pub:F.doc(db,'meta','public'),cfg:F.doc(db,'config','main'),stock:F.doc(db,'stock','main')};
 // login name -> synthetic email (hex of UTF-8 so Cyrillic logins work)
 const email=l=>'u'+[...new TextEncoder().encode(l.trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@sprut.local';
@@ -25,7 +27,7 @@ const err=e=>ERR[e.code]||e.message||String(e);
 async function checkBoot(){try{BOOT=(await F.getDoc(R.pub)).exists()}catch(e){BOOT=true}}
 const docs=s=>s.docs.map(d=>({...d.data(),_id:d.id}));
 function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,xlsxImportApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
- const done=()=>{if(got.cfg&&got.stock){if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
+ const done=()=>{if(got.cfg&&got.stock){STATUS='ready';if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
  subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=catalogTypes(c.types||[]);if(ME&&ME.admin&&+c.schema>=15&&catalogNeedsArchive(c.types||[])){const owner=D;F.runTransaction(db,async tx=>{const cur=await tx.get(R.cfg);if(cur.exists()&&+cur.data().schema>=15&&catalogNeedsArchive(cur.data().types||[]))tx.update(R.cfg,{types:catalogTypes(cur.data().types||[])})}).catch(e=>{if(D===owner)console.error(e)})}D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.xlsxImportApplied=c.xlsxImportApplied||null;D.xlsxImportAppliedAt=c.xlsxImportAppliedAt||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
  const priceRef=F.doc(db,'config','prices'),priceD=D;
  let priceSeedStarted=false;
@@ -44,8 +46,8 @@ function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismis
  const issuerD=D;
  subs.push(F.onSnapshot(F.doc(db,'config','invoiceIssuers'),s=>{if(D!==issuerD)return;D.invoiceIssuers=s.exists()&&Array.isArray(s.data().issuers)?s.data().issuers:null;done()},e=>console.error(e)));
  subs.push(F.onSnapshot(R.stock,s=>{const x=s.data()||{};D.stock=x.stock||{};D.expected=x.expected||{};D.buyDismissedThrough=+x.buyDismissedThrough||0;D.buyDismissedSig=x.buyDismissedSig||'';D.buyDismissedAt=x.buyDismissedAt||null;got.stock=1;done()},e=>fail(e)));
- subs.push(F.onSnapshot(F.collection(db,'users'),s=>{D.users=docs(s).map(u=>({...u,uid:u._id}));const m=D.users.find(u=>u.uid===ME.uid);
-   if(!m||m.active===false){bad('Доступ отключён администратором');FB.logout();return}ME=m;done()},e=>fail(e)));
+ subs.push(F.onSnapshot(F.collection(db,'users'),{includeMetadataChanges:true},s=>{if(D!==priceD)return;D.users=docs(s).map(u=>({...u,uid:u._id}));const m=D.users.find(u=>u.uid===ME.uid);
+   if(!m&&s.metadata.fromCache)return;if(!m||m.active===false){bad('Доступ отключён администратором');FB.logout();return}ME=m;done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('id','desc'),F.limit(500)),s=>{D.orders=docs(s);done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.query(F.collection(db,'log'),F.orderBy('ts','desc'),F.limit(300)),s=>{D.log=docs(s);done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.query(F.collection(db,'clients'),F.orderBy('name'),F.limit(500)),s=>{D.clients=docs(s);done()},e=>fail(e)));
@@ -53,12 +55,21 @@ function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismis
  subs.push(F.onSnapshot(F.collection(db,'welding'),s=>{D.welding=docs(s);done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.query(F.collection(db,'weldingLog'),F.orderBy('ts','desc'),F.limit(200)),s=>{D.weldingLog=docs(s);done()},e=>fail(e)));
 }
-function fail(e){console.error(e);bad(err(e));if(e.code==='permission-denied'){FB.logout()}else render()}
+function fail(e){console.error(e);bad(err(e));if(e.code==='permission-denied'){FB.logout()}else{if(STATUS==='loading'&&auth.currentUser){AUTH_ERROR=err(e);STATUS='autherror'}render()}}
 let BOOTING=false;
-onAuthStateChanged(auth,async u=>{if(BOOTING)return;unsub();resetPriceState();resetInvoiceState();if(!u){U=ME=D=null;await checkBoot();STATUS='ready';render();return}
- try{const p=await F.getDoc(F.doc(db,'users',u.uid));const d=p.data();
+let authGeneration=0,AUTH_ERROR='';
+onAuthStateChanged(auth,async u=>{if(BOOTING)return;const gen=++authGeneration;unsub();resetPriceState();resetInvoiceState();
+ if(!u){U=ME=D=null;await checkBoot();if(gen!==authGeneration||auth.currentUser)return;STATUS='ready';render();return}
+ const current=()=>gen===authGeneration&&auth.currentUser&&auth.currentUser.uid===u.uid;
+ STATUS='loading';AUTH_ERROR='';D=null;render();
+ try{const p=await F.getDoc(F.doc(db,'users',u.uid));if(!current())return;const d=p.data();
   if(!d||d.active===false){bad(d?'Доступ отключён администратором':'Пользователь не найден в списке доверенных');await signOut(auth);return}
-  ME={...d,uid:u.uid};U=d.login;STATUS='ready';D=null;render();startSync()}catch(e){bad(err(e));await signOut(auth)}});
+  ME={...d,uid:u.uid};U=d.login;
+  startSync()
+ }catch(e){
+  if(!current())return;
+  console.error(e);unsub();AUTH_ERROR=err(e);STATUS='autherror';D=null;render();
+ }});
 // run a stock-changing operation atomically: read fresh stock, apply core function, write stock + log (+ order)
 async function txStock(fn,returnOrder=false){const ts=new Date().toISOString();return F.runTransaction(db,async tx=>{const s=(await tx.get(R.stock)).data()||{stock:{},next:1};
  const d={types:D.types,shared:D.shared,thr:D.thr,vbom:D.vbom,schema:D.schema,stock:{...s.stock},expected:{...(s.expected||{})},orders:[],log:[]};const r=fn(d,s,tx);
@@ -125,7 +136,7 @@ async function migrateWeldingDocs(batch){
   else notes.push('Записи сварки уже в формате ГГц+дБи (идемпотентно).');
   return notes;
 }
-W.FB={err,email,
+W.FB={err,email,authError(){return AUTH_ERROR},
  async savePrices(changes){
   if(!ME||!me().admin)throw Error('Только администратор');
   const ref=F.doc(db,'config','prices');
@@ -472,7 +483,7 @@ W.FB={err,email,
 
  saveConfig(){return F.setDoc(R.cfg,cfgData())},
  async createUser(l,p,admin){const a2=initializeApp(firebaseConfig,'sec'+Date.now()),au2=getAuth(a2);
-  if(EMU){const A=await import(G+'firebase-auth.js');A.connectAuthEmulator(au2,'http://127.0.0.1:9099',{disableWarnings:true})}
+  if(EMU)connectAuthEmulator(au2,'http://127.0.0.1:9099',{disableWarnings:true});
   try{const c=await createUserWithEmailAndPassword(au2,email(l),p);await F.setDoc(F.doc(db,'users',c.user.uid),{login:l.trim(),name:l.trim(),admin:!!admin,active:true,created:new Date().toISOString()});await signOut(au2)}
   finally{const {deleteApp}=await import(G+'firebase-app.js');deleteApp(a2)}},
  setUser(uid,patch){return F.updateDoc(F.doc(db,'users',uid),patch)},
