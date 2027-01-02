@@ -1065,7 +1065,7 @@ function ghzLabel(t){return String(t.name||t.id).replace(/\s*ГГц\s*/,'')+' Г
 function snap(){return{sprut:1,view,pricePage:typeof pricePage!=='undefined'&&pricePage,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false,...(typeof crm!=='undefined'?{crm:JSON.parse(JSON.stringify(crm)),cw:cw?JSON.parse(JSON.stringify(cw)):null}:{})}}
 function navPush(){history.pushState(snap(),'')}
 function navReplace(){history.replaceState(snap(),'')}
-window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;if(typeof pricePage!=='undefined')pricePage=!!s.pricePage;if(s.crm){crm=JSON.parse(JSON.stringify(s.crm));if(s.cw)cw=JSON.parse(JSON.stringify(s.cw))}pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;const backFromDoneAnt=view==='flow'&&pic.tile==='ant'&&pic.done&&pic.doneAnt;view=s.view;if(typeof pricePage!=='undefined')pricePage=!!s.pricePage;if(s.crm){crm=JSON.parse(JSON.stringify(s.crm));if(s.cw)cw=JSON.parse(JSON.stringify(s.cw))}pic={...pic,...s.pic};if(backFromDoneAnt&&view==='flow'&&pic.tile==='ant'&&!pic.done&&flowStep()==='aqty'){pic.qty=1;history.replaceState(snap(),'')}menuOpen=false;render();scrollTo(0,0)});
 function openTile(id){const t=tileById(id);if(!t)return;
  if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
  pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
@@ -1081,19 +1081,19 @@ function goBack(){if(history.state&&history.state.sprut&&history.length>1){histo
  view='home';pic.tile=null;render()}
 function setQty(v){const fr=fracItem(flowKey());v=fr?r1(+v):Math.floor(+v);if(!(v>=(fr?0.1:1)))v=fr?0.1:1;pic.qty=v;pic.err='';const el=$('#pq_qty');if(el&&+el.value!==v)el.value=v}
 function qtyDelta(d){const fr=fracItem(flowKey());qtyDelta.step=fr?0.5:1;setQty((+pic.qty||1)+d*(fr?0.5:1))}
-function antennaQtyNext(){const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;pic.done='';
+function antennaQtyNext(){const q=Math.floor(+$('#pq_qty').value||0);pic.qty=q;pic.done='';pic.doneAnt=null;
  if(!(q>0)){pic.err='Укажите количество больше нуля';return render()}
  pic.err='';pic.step=(pic.step||0)+1;navPush();render();scrollTo(0,0)}
-async function confirmAntenna(){try{await FB.antennaWriteOff(pic.typeId,pic.dbi,pic.conn,pic.qty);
-  pic.done='Списано: '+antennaLabel(D,pic.typeId,pic.dbi,pic.conn,pic.qty);pic.err=''}
- catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done=''}
+async function confirmAntenna(){try{const plan=await FB.antennaWriteOff(pic.typeId,pic.dbi,pic.conn,pic.qty);
+  pic.doneAnt={qty:pic.qty,plan};pic.done='Списано: '+antennaLabel(D,pic.typeId,pic.dbi,pic.conn,pic.qty);pic.err='';pic.qty=1}
+ catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done='';pic.doneAnt=null}
  render()}
 async function confirmFlow(){if(flowStep()!=='qty'||(pic.mode!=='in'&&pic.mode!=='out'))return;const k=flowKey();if(!k){pic.err='Сначала выберите позицию';return render()}
  const q=fracItem(k)?r3(+$('#pq_qty').value||0):Math.floor(+$('#pq_qty').value||0);pic.qty=q;
  if(!(q>0)){pic.err='Укажите количество больше нуля';pic.done='';return render()}
- try{await FB.manualMove(k,q,pic.mode==='out'?'out':'in');
+ try{const after=await FB.manualMove(k,q,pic.mode==='out'?'out':'in');
   const nm=partName(D,k),u=partUnit(D,k);
-  pic.done=(pic.mode==='out'?'Списано: ':'Добавлено: ')+nm+' — '+fmtN(q)+' '+u+'. Теперь на складе '+fmtN(D.stock[k]||0)+' '+u;pic.err='';pic.qty=1}
+  pic.done=(pic.mode==='out'?'Списано: ':'Добавлено: ')+nm+' — '+fmtN(q)+' '+u+'. Теперь на складе '+fmtN(after)+' '+u;pic.err='';pic.qty=1}
  catch(e){pic.err=(e&&e.message)||FB.err(e);pic.done=''}
  render()}
 function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible()?liveShortfalls(D).length:0;
@@ -1117,9 +1117,9 @@ function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
   :`<div class="msg e">Позиция не найдена. ${me().admin?'Администратору: нажмите «Обновить схему и сиды» в «Ещё».':'Попросите администратора обновить склад.'}</div>`;
  return`<div class="tilepage">${backBtn()}<div class="tilehead"><img src="${t.img}" alt="">${head}</div>${actions}</div>`}
 function chips(list){return`<div class="bigchips">${list.map(([v,lab,sub,under])=>`<button class="bigchip" data-val="${esc(String(v))}" onclick="pickStep('${sub}',${typeof v==='string'?`'${v}'`:v})"><span>${esc(lab)}</span>${under?`<span class="chipsub">${under}</span>`:''}</button>`).join('')}</div>`}
-function antennaConfirmHtml(){const n=pic.qty;const plan=antennaPlan(D,pic.typeId,pic.dbi,pic.conn,n);const bad=plan.filter(x=>x.short);
+function antennaConfirmHtml(){const saved=pic.done&&pic.doneAnt;const n=saved?saved.qty:pic.qty;const plan=saved?saved.plan:antennaPlan(D,pic.typeId,pic.dbi,pic.conn,n);const bad=plan.filter(x=>x.short);
  return`<div class="selname" id="selName">${esc(antennaLabel(D,pic.typeId,pic.dbi,pic.conn,n))}</div>
-<table class="antplan" id="antPlan"><tr><th>Деталь</th><th>Списать</th><th>Сейчас</th><th>Станет</th></tr>${plan.map(x=>`<tr class="${x.short?'short':''}" data-key="${esc(x.key)}"><td>${esc(x.name)}</td><td class="num">−${fmtN(x.qty)} ${esc(x.unit)}</td><td class="num">${fmtN(x.have)}</td><td class="num ${x.short?'zero':''}">${fmtN(x.after)}</td></tr>`).join('')}</table>
+<table class="antplan" id="antPlan"><tr><th>Деталь</th><th>${saved?'Списано':'Списать'}</th><th>${saved?'Было':'Сейчас'}</th><th>${saved?'Теперь':'Станет'}</th></tr>${plan.map(x=>`<tr class="${x.short?'short':''}" data-key="${esc(x.key)}"><td>${esc(x.name)}</td><td class="num">−${fmtN(x.qty)} ${esc(x.unit)}</td><td class="num">${fmtN(x.have)}</td><td class="num ${x.short?'zero':''}">${fmtN(x.after)}</td></tr>`).join('')}</table>
 ${bad.length&&!pic.done?`<div class="flowerr" id="antShort">Не хватает на складе:<br>${bad.map(x=>esc(x.name)+': есть '+fmtN(x.have)+', нужно '+fmtN(x.qty)+' '+esc(x.unit)).join('<br>')}</div>`:''}
 ${pic.err&&!bad.length?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.done?`<div class="flowok" id="flowOk">${esc(pic.done)}</div>`:''}
 ${pic.done?'':`<button class="bigbtn confirm out" id="antConfirm" onclick="confirmAntenna()" ${bad.length?'disabled':''}>Списать</button>`}`}
@@ -1562,7 +1562,7 @@ async function doWeld(){const pid=$('#wpartner')&&$('#wpartner').value,code=$('#
 function backup(){return`<div class="card"><h2>Резервная копия</h2><button class="btn-w" onclick="exp()">⬇ Экспорт JSON</button><label class="small">Импорт JSON:</label><input type="file" accept=".json" onchange="imp(this.files[0])"></div>`}
 function exp(){const b=new Blob([JSON.stringify({...D,users:undefined},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sprut-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;f.text().then(async t=>{const n=JSON.parse(t);if(!n.stock)throw 0;if(confirm('Заменить облачные данные этой копией?')){await FB.importLocal(migrate(n));ok('Импортировано');render()}}).catch(()=>{bad('Неверный файл');render()})}
-const APP_VERSION='v40';
+const APP_VERSION='v41';
 if('serviceWorker'in navigator){
  const sw=navigator.serviceWorker;
  let hadController=!!sw.controller,reloading=false,updateReady=false;
