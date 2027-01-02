@@ -55,7 +55,7 @@ function crmBack(){
 }
 function crmFrame(title,body,extra=''){
  const c=crmCur();
- return`<div class="crm ${c.p==='menu'?'crm-menu':''}">${c.p==='menu'?`<div class="crm-top"><button class="backbtn" id="crmBack" onclick="crmBack()">← Назад</button><h1>${title}</h1></div>`:`<div class="crm-top"><button class="backbtn" id="crmBack" onclick="crmBack()">← Назад</button>${c.p!=='menu'&&crm.stack.length>2?`<button class="crm-tomenu" onclick="crmStackMenu()">К меню</button>`:''}</div><h1>${title}</h1>`}${extra}${body}</div>`;
+ return`<div class="crm crm-page-${c.p} ${c.p==='menu'?'crm-menu':''}">${c.p==='menu'?`<div class="crm-top"><button class="backbtn" id="crmBack" onclick="crmBack()">← Назад</button><h1>${title}</h1></div>`:`<div class="crm-top"><button class="backbtn" id="crmBack" onclick="crmBack()">← Назад</button>${c.p!=='menu'&&crm.stack.length>2?`<button class="crm-tomenu" onclick="crmStackMenu()">К меню</button>`:''}</div><h1>${title}</h1>`}${extra}${body}</div>`;
 }
 function crmStackMenu(){if(crmBusy)return;shipDlg=null;crm={stack:[{p:'menu'}]};navReplace();render();crmScroll()}
 

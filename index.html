@@ -278,6 +278,369 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 @media(max-width:370px){.crm .crm-saved-confirmation .inv-btn,.crm .crm-detail-invoice .inv-btn{font-size:13px;padding:6px 2px}}
 #appUpdateNotice{position:fixed;z-index:1000;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:#111;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 16px #0003}
 #appUpdateNotice button{width:auto;min-height:36px;padding:4px 12px}
+/* v44: responsive layout corrections */
+.shell>header{gap:8px}
+.hdr-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.hdr-right .menubtn{margin:0;flex:0 0 auto}
+.hdr-right .logoutbtn{flex:0 0 auto}
+.hdr-user{min-width:0;overflow-wrap:anywhere}
+.menu-pop{max-width:calc(100vw - 20px);max-height:calc(100vh - 80px);overflow:auto}
+.shell>main{min-width:0}
+.card,.msg,.crm-card,.crm-empty{min-width:0}
+.card{overflow-wrap:break-word}
+.line,.row,.hitem{min-width:0}
+.line>*{min-width:0}
+.row>span:first-child,.hitem>span:first-child{min-width:0;overflow-wrap:anywhere}
+.hitem>button{flex:0 0 auto}
+.msg button+button{margin-top:0}
+.msg button[style*="margin-left"]{margin:4px 0 4px 6px!important}
+#recon0101Home{white-space:normal;overflow:visible;text-overflow:clip}
+button{overflow-wrap:break-word}
+input[type=file]{max-width:100%;padding:8px 10px}
+
+.crm{flex:1 0 auto;min-height:auto;min-width:0}
+.picshell:has(.tilepage)>main{overflow-y:auto;overflow-x:hidden}
+.tilepage{flex:1 0 auto;min-height:auto;min-width:0}
+.tilepage>*{flex-shrink:0}
+.tilepage>.bigpair{flex:1 0 auto}
+.bigpair>.bigbtn{flex:1 0 auto}
+.tilehead>div{min-width:0}
+.tilehead img{flex:0 0 auto}
+.selname,.flowok{overflow-wrap:anywhere}
+
+.crm-card{min-height:min-content}
+.crm-card>*{flex-shrink:0;min-width:0}
+.crm-pricedline>b{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.crm-priceedit{flex:0 0 auto;width:100%;min-width:0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px}
+.crm-pricedline>.crm-priceedit{flex:1 0 100%}
+.pr-col{flex:0 1 168px;width:168px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px}
+.pr-col>.crm-label{margin:0;line-height:1.3}
+.crm .pr-col>input{display:block;width:100%;margin:0}
+.pr-sum{flex:1 1 145px;min-width:0;min-height:54px;margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;line-height:1.3;overflow-wrap:normal}
+.pr-sum>b{white-space:nowrap}
+.crm-deadline{overflow-wrap:normal}
+.crm table{max-width:100%}
+.crm table th,.crm table td{vertical-align:middle}
+.crm-shipline>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.crm-chip,.crm .chip{max-width:100%}
+.crm-arrow{flex:0 0 auto}
+
+table.antplan{table-layout:fixed}
+table.antplan th:first-child{width:34%}
+table.antplan th,table.antplan td{vertical-align:middle;overflow-wrap:anywhere;line-height:1.3}
+table.antplan th:first-child,table.antplan td:first-child{text-align:left}
+table.antplan th:not(:first-child),table.antplan td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+
+.bom-table{width:100%;table-layout:fixed}
+.bom-table th,.bom-table td{padding:8px 3px;vertical-align:middle;text-align:left}
+.bom-table th:first-child{width:34%}
+.bom-table th:nth-child(2){width:14%}
+.bom-table th:nth-child(3),.bom-table th:nth-child(4){width:17%}
+.bom-table th:last-child{width:18%}
+.bom-table input{display:block;width:100%!important;min-width:0;padding:4px 6px}
+.bom-table button{width:100%;padding:0 4px}
+.bom-form .line{flex-wrap:wrap;margin-bottom:8px}
+.bom-form .line input{margin:0}
+
+#adlg,#edlg{width:100%}
+#adlg label,#edlg label,#wdlg label{display:block;margin-top:4px}
+#wdlg{border:2px solid var(--ink);margin:10px 0}
+#wdlg:empty{display:none}
+.pipe .step{min-width:0;overflow-wrap:anywhere}
+.weld-list{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.weld-list>.prow{margin:0}
+
+@media(max-width:1023px){
+ .shell>header{padding:8px 12px}
+ .shell>nav>button{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;font-size:12px;border-top:2px solid transparent;line-height:1.2}
+ .shell>nav>button.on{border-top-color:var(--ink)}
+ .shell>main{padding-bottom:20px}
+ .picshell>main{padding-bottom:10px}
+ .tabs{max-width:100%}
+ .stock-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+ .stock-row:has(>button){grid-template-columns:minmax(0,1fr) auto auto}
+ .stock-row>.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+ .stock-row>.acts button{flex:1 1 auto;min-width:0;min-height:42px;padding:6px 8px;white-space:normal}
+ .stock-row>span:nth-child(2){white-space:nowrap;text-align:right}
+ #recon-card .data,#recon-card .data tbody{display:block;width:100%}
+ #recon-card .data thead{display:none}
+ #recon-card .data tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+ #recon-card .data td{display:block;min-width:0;padding:2px 0;border:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
+ #recon-card .data td:first-child{grid-column:1/-1;font-weight:750}
+ #recon-card .data td:nth-child(2)::before{content:"В приложении";display:block;color:var(--mut);font-size:12px;font-weight:400}
+ #recon-card .data td:nth-child(3)::before{content:"В таблице";display:block;color:var(--mut);font-size:12px;font-weight:400}
+ #recon-card .data td.acts{grid-column:1/-1;margin-top:4px}
+ #recon-card .data td.acts button{max-width:100%;white-space:normal}
+ #recon-card .data td:nth-child(3):last-child{grid-column:2}
+ .rj-preview .line{flex-wrap:wrap}
+ .rj-preview .line button{flex:1 1 120px;padding:8px;min-width:0}
+}
+@media(max-width:599px){
+ .shell>header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;padding:6px 10px;gap:1px 6px}
+ .shell>header b.brand-mob{grid-column:1;grid-row:1;font-size:15px;letter-spacing:.6px;white-space:nowrap;align-self:end}
+ .shell>header .hdr-right{display:contents}
+ .shell>header .menubtn{grid-column:2;grid-row:1/3;margin:0;padding:0 9px}
+ .shell>header .logoutbtn{grid-column:3;grid-row:1/3;padding:0 9px}
+ .shell>header .hdr-user{grid-column:1;grid-row:2;font-size:11px;line-height:1.2;align-self:start}
+ .crm-menu .crm-top{gap:8px}
+ .crm-menu .backbtn{padding:0 10px;font-size:17px}
+ .crm-menu h1{font-size:clamp(17px,4.8vw,23px);line-height:1.15;min-width:0}
+ .crm-filters{gap:6px}
+ .crm .crm-filters button{padding:4px 2px;font-size:13px;letter-spacing:-.2px}
+ .qtyrow{grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+ .crm-qty{grid-template-columns:60px minmax(0,1fr) 60px;gap:8px}
+ #pq_qty{padding-left:4px;padding-right:4px}
+ .pipe{flex-wrap:nowrap;gap:3px}
+ .pipe .step{flex:1 1 0;padding:7px 3px}
+ .pipe .step .small{font-size:11px;line-height:1.2}
+ .pipe .arr{flex:0 0 auto;font-size:12px}
+ .weld-actions button,.weld-filters select{min-width:0}
+ .bom-table th,.bom-table td{padding:7px 2px}
+ .bom-table input{padding:4px 3px;font-size:14px}
+ .bom-form .line input{flex:1 1 0}
+}
+@media(max-width:390px){
+ .pr-col{flex:1 1 112px;width:auto}
+ .pr-sum{flex:1 1 130px;font-size:16px}
+ .crm .crm-presets button{font-size:16px}
+}
+@media(min-width:600px) and (max-width:1023px){
+ .shell:not(.crmshell):not(.picshell)>main{width:100%;max-width:720px;padding-left:20px;padding-right:20px}
+ .crm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .crm-list>*{min-width:0}
+ .crm-list>.crm-group,.crm-list>.crm-empty{grid-column:1/-1}
+ .crm{max-width:700px}
+}
+
+@media(min-width:1024px){
+ .shell:has(nav){grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;min-height:0}
+ .shell>header{height:auto;min-height:56px;padding:8px 32px}
+ .shell>nav{width:220px;overflow-y:auto}
+ .shell:not(.crmshell):not(.picshell)>main{width:100%;max-width:1280px;margin:0 auto;padding:24px 32px 32px}
+ .picshell>main{width:100%;max-width:1500px;margin:0 auto}
+ .tilepage{max-width:920px;padding:8px 0 16px}
+ .tilepage>.bigpair{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .tilepage>.bigpair>.bigbtn{flex:none;min-height:140px;height:auto;padding:20px;font-size:30px}
+ .tilepage>.bigpair:has(>#btnAntOut){grid-template-columns:minmax(0,1fr)}
+ #btnAntOut{min-height:110px!important}
+ #connChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .tilepage>#connChoices>.bigbtn{min-height:90px;font-size:26px;padding:14px}
+ .bigchip{min-height:76px}
+ .qtyrow{grid-template-columns:76px 220px 76px;justify-content:start}
+ .tilepage>#pq_qty,.tilepage>.qtyrow #pq_qty{width:220px}
+ .tilepage>.bigbtn.confirm{align-self:flex-start;width:auto;min-width:280px;min-height:64px;padding:10px 32px;font-size:26px}
+ .tilepage>.qtyunit{text-align:left;padding-left:84px;width:304px}
+
+ .crmshell main{padding:20px 32px 32px}
+ .crmshell .crm{max-width:820px}
+ .crmshell main>.msg{max-width:820px}
+ .crmshell .crm.crm-menu{max-width:1000px}
+ .crmshell main>.msg:has(+ .crm-menu){max-width:1000px}
+ .crmshell .crm:is(.crm-page-clients,.crm-page-active,.crm-page-history){max-width:1200px}
+ .crm:is(.crm-page-clients,.crm-page-active,.crm-page-history)>.crm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px}
+ .crm-list>*{min-width:0}
+ .crm-list>.crm-group,.crm-list>.crm-empty{grid-column:1/-1}
+ .crmshell .crm:is(.crm-page-clientEdit,.crm-page-client){max-width:760px}
+ .crm>.crm-btn,.crm-actions>.crm-btn,.crm-card>.crm-btn{width:auto;max-width:100%;min-width:220px;align-self:flex-start}
+ .crm-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px}
+ .crm .crm-btn{min-height:52px;font-size:18px}
+ .crm .crm-btn.big{min-height:62px;font-size:22px}
+ .crm input[type=text],.crm input:not([type]),.crm input[type=search],.crm input[type=tel],.crm input[type=date],.crm select,.crm textarea{max-width:600px}
+ .crm input[type=date]{max-width:240px}
+ .crm .crm-shipline input{width:90px;max-width:90px}
+ .crm-qty{grid-template-columns:72px 200px 72px;justify-content:start}
+ .crm-presets{max-width:460px}
+ .crm-filters{max-width:600px}
+ .crm-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .crm .crm-choice{min-height:84px;font-size:22px}
+ .crm-menu .crm-grid{min-height:420px}
+ .crm .crm-tile{min-height:180px}
+ .pr-page{max-width:none}
+ .pr-page .crm-btn{width:auto}
+ .pr-page .pr-cell input{max-width:240px}
+
+ .hgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
+ .hgrid>*{min-width:0}
+ .hgrid>.card{margin-bottom:0}
+ .hgrid>#appVersion,.hgrid>#recon-card,.hgrid>.card:has(>#pn),.hgrid>.card:has(#pn){grid-column:1/-1}
+ .hgrid>.card:has(#invoiceIssuersSave){grid-column:1/-1}
+ .shell main input:not([type=checkbox]):not([type=radio]),.shell main select,.shell main textarea{max-width:560px}
+ .shell main input[type=number]{max-width:180px}
+ .shell main textarea{width:100%}
+ #adlg,#edlg,#wdlg{max-width:640px;margin-top:12px;margin-bottom:12px}
+ table.stock-table{table-layout:fixed;width:100%}
+ table.stock-table th:first-child{width:auto}
+ table.stock-table th:nth-child(2){width:150px}
+ table.stock-table th:nth-child(3){width:340px}
+ table.stock-table th,table.stock-table td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+ table.stock-table th:nth-child(2),table.stock-table td.num{text-align:right}
+ table.stock-table td.acts{min-width:0;text-align:right}
+ table.stock-table td.acts button{white-space:nowrap}
+ table.stock-table td.acts>.acts{justify-content:flex-end}
+ .card table:not(.data):not(.antplan):not(.bom-table){width:100%}
+ .card table th,.card table td{vertical-align:middle}
+ #recon-card .data{table-layout:fixed}
+ #recon-card .data th,#recon-card .data td{white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
+ #recon-card .data td.acts{min-width:0}
+ #recon-card .data th:not(:first-child),#recon-card .data td.num{text-align:right}
+ #recon-card .data td.acts{text-align:right}
+ .rj-table th:nth-child(n+2),.rj-table td:nth-child(n+2){text-align:right;vertical-align:middle;font-variant-numeric:tabular-nums}
+ .rj-table th:last-child,.rj-table td:last-child{text-align:right}
+ .rj-table td:last-child button{width:auto;max-width:100%;min-width:110px;padding:6px 10px}
+ .rj-preview .line button,.rj-all{flex:0 1 auto}
+ .shell #recon0101All{width:auto;min-width:240px;max-width:none;padding:8px 24px}
+ .weld-actions{justify-content:flex-start}
+ .weld-actions button,.prow .line button{flex:0 1 auto;min-width:130px;max-width:220px}
+ .weld-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .weld-list .line{justify-content:flex-start}
+ #buyNeed .btn-w{margin-top:10px!important}
+ .card>.btn-w{width:auto;max-width:none;padding-left:20px;padding-right:20px}
+ .export-actions,.hgrid .card>form>.line:last-child{flex-wrap:wrap}
+ #invoiceIssuers input{max-width:480px}
+ #beltAdmin .row>input{max-width:420px}
+ [data-connmap] select{min-width:180px;max-width:280px}
+ #appUpdateNotice{left:250px;bottom:24px}
+}
+@media(min-width:1600px){
+ .shell:not(.crmshell):not(.picshell)>main{max-width:1400px}
+ .shell:not(.crmshell):not(.picshell)>main>.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .weld-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pr-page .pr-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+#app>main{width:100%;max-width:480px;margin:0 auto;padding:16px}
+#app>main>form{width:100%}
+
+.line>button{min-width:min-content}
+.row>span.line{flex:0 0 auto;max-width:100%;align-items:center}
+.row>span.line>button{flex:0 0 auto;min-width:44px;white-space:nowrap;overflow-wrap:normal}
+.row>span.line{flex-wrap:wrap}
+.row:has(>span.line){flex-wrap:wrap}
+.row:has(>span.line)>span:first-child{flex:1 1 90px}
+.home-alert-part{display:inline-block;max-width:100%;line-height:1.4}
+#buyNeed th:last-child,#buyNeed td:last-child{text-align:right;padding-right:2px}
+#buyNeed tr>:first-child{padding-left:0}
+
+@media(max-width:599px){
+ .stock-row:has(>button){grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+ .stock-row:has(>button)>span:first-child{grid-column:1;grid-row:1/3;align-self:center}
+ .stock-row:has(>button)>span:nth-child(2){grid-column:2;grid-row:1;align-self:end}
+ .stock-row:has(>button)>button{grid-column:2;grid-row:2;justify-self:end;min-height:38px;padding:4px 12px;white-space:nowrap}
+ .stock-row>.acts{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr) minmax(0,.85fr);gap:5px}
+ .stock-row>.acts button{width:100%;min-height:40px;padding:4px 2px;font-size:12px;line-height:1.15;white-space:nowrap}
+ .crm .crm-btn.big{font-size:21px;padding:10px 12px;min-height:64px}
+ .pr-sum{gap:2px 5px}
+ .crm .pr-sum{font-size:16px}
+}
+@media(max-width:1023px) and (max-height:700px){
+ .crm:has(#crmQty){gap:8px}
+ .crm:has(#crmQty) h1{font-size:27px}
+ .crm:has(#crmQty) .backbtn{min-height:44px}
+ .crm:has(#crmQty) .crm-card{padding:12px 14px;gap:8px}
+ .crm:has(#crmQty) #crmQty{min-height:68px}
+ .crm:has(#crmQty) .crm-presets button{min-height:44px}
+ .crm:has(#crmQty)>.crm-btn{min-height:50px;font-size:19px}
+}
+@media(min-width:1024px){
+ .shell>header{--header-content:1280px;padding-left:max(32px,calc((100vw - 220px - var(--header-content))/2 + 32px));padding-right:max(32px,calc((100vw - 220px - var(--header-content))/2 + 32px))}
+ .crmshell>header{--header-content:820px}
+ .picshell>header{--header-content:1500px;padding-left:max(28px,calc((100vw - 220px - 1500px)/2 + 28px));padding-right:max(28px,calc((100vw - 220px - 1500px)/2 + 28px))}
+ .picshell:has(.tilepage)>header{--header-content:920px;padding-left:max(28px,calc((100vw - 220px - 920px)/2 + 28px));padding-right:max(28px,calc((100vw - 220px - 920px)/2 + 28px))}
+ .crmshell:has(.crm-menu)>header{--header-content:1000px}
+ .crmshell:has(.crm-page-clients,.crm-page-active,.crm-page-history)>header{--header-content:1200px}
+ .crmshell:has(.crm-page-clientEdit,.crm-page-client)>header{--header-content:760px}
+
+ table.stock-table th:nth-child(2){width:130px}
+ table.stock-table th:nth-child(3){width:370px}
+ table.stock-table td.acts{display:table-cell;align-items:center;justify-content:flex-end;text-align:right}
+ table.stock-table td.acts>.acts{display:flex;justify-content:flex-end;flex-wrap:nowrap}
+ table.data:not(.stock-table) td.acts{display:table-cell}
+ table.data:not(.stock-table) td.acts>button{margin:2px 4px 2px 0;white-space:normal}
+
+ .crm .crm-btn{width:auto;max-width:100%;min-width:180px;align-self:flex-start}
+ .crm details>.crm-btn,.crm-card>div>.crm-btn{display:inline-block}
+ .crm .crm-saved-confirmation .inv-buttons,.crm .crm-detail-invoice .inv-buttons{display:flex;flex-wrap:wrap;justify-content:flex-start}
+ .crm .crm-saved-confirmation .inv-btn,.crm .crm-detail-invoice .inv-btn{width:auto;padding:8px 16px}
+ .crm-page-clientEdit .crm-card input,.crm-page-clientEdit .crm-card textarea{max-width:none}
+ .bom-table th:first-child{width:40%}
+ .bom-table th:nth-child(2){width:13%}
+ .bom-table th:nth-child(3),.bom-table th:nth-child(4){width:16%}
+ .bom-table th:last-child{width:15%}
+ .bom-table button{width:48px}
+ .drawer{width:min(560px,46vw)}
+ .drawer table{table-layout:fixed;width:100%}
+ .drawer th,.drawer td{padding:8px 5px;vertical-align:middle;overflow-wrap:normal}
+ .drawer th:first-child,.drawer td:first-child{width:40%}
+ .drawer .acts{margin-top:10px}
+ .drawer .acts button{white-space:nowrap}
+ .shell .msg>.line>button{flex:0 1 auto}
+}
+@media(min-width:1600px){
+ .shell:not(.crmshell):not(.picshell)>header{--header-content:1400px}
+}
+
+.shell:not(.crmshell) main .card>label.small,
+.shell:not(.crmshell) main form>label,
+.shell:not(.crmshell) main .card>input,
+.shell:not(.crmshell) main form>input:not([type=checkbox]):not([type=radio]),
+.shell:not(.crmshell) main .card>select,
+.shell:not(.crmshell) main form>select,
+.shell:not(.crmshell) main form>textarea{display:block}
+.shell:not(.crmshell) main label:has(>input[type=checkbox]){display:flex;align-items:center;gap:8px;margin:8px 0}
+.shell:not(.crmshell) main label>input[type=checkbox]{display:inline-block;width:18px;height:18px;margin:0;flex:0 0 auto}
+@media(min-width:1024px){
+ .crmshell>header{padding-left:max(32px,calc((100vw - 220px - var(--header-content))/2));padding-right:max(32px,calc((100vw - 220px - var(--header-content))/2))}
+ .picshell:has(.tilepage)>header{padding-left:max(28px,calc((100vw - 220px - 920px)/2));padding-right:max(28px,calc((100vw - 220px - 920px)/2))}
+ .shell main .card>.btn-w,.shell main form>.btn-w{display:block;margin-top:10px}
+ .shell main .card>form:has(#np){max-width:560px}
+}
+@media(max-width:420px){
+ .row:has(>span.line)>span:first-child{flex:1 1 120px}
+ .row>span.line>button{padding-left:10px;padding-right:10px}
+}
+@media(min-width:600px){
+ .tabs{flex-wrap:wrap;overflow-x:visible}
+}
+@media(min-width:1024px){
+ .tilepage>.bigpair:has(>#btnAntOut){grid-template-columns:minmax(0,320px)}
+}
+
+.inv-issuer:has(>input){display:grid;grid-template-columns:minmax(0,1fr);gap:4px 16px;align-items:center}
+.inv-issuer>label{display:block}
+.inv-issuer>input{display:block;width:100%;min-width:0;margin:0 0 8px}
+.inv-issuer>.inv-btn{justify-self:start}
+@media(min-width:1024px){
+ .inv-issuer:has(>input){grid-template-columns:minmax(0,480px) minmax(0,320px) auto;column-gap:16px;row-gap:4px}
+ .inv-issuer>label:has(+ [data-issuer-full]){grid-column:1;grid-row:1}
+ .inv-issuer>[data-issuer-full]{grid-column:1;grid-row:2;margin:0}
+ .inv-issuer>label:has(+ [data-issuer-short]){grid-column:2;grid-row:1}
+ .inv-issuer>[data-issuer-short]{grid-column:2;grid-row:2;margin:0}
+ .inv-issuer>.inv-btn{grid-column:3;grid-row:2}
+}
+
+@media(max-width:599px){
+ .crm .crm-choice[data-crm-days]{font-size:17px;padding:10px 4px;gap:5px}
+}
+@media(max-width:1023px) and (max-height:700px){
+ .crm:has(#crmDate){gap:8px}
+ .crm:has(#crmDate) h1{font-size:27px}
+ .crm:has(#crmDate) .backbtn{min-height:44px}
+ .crm:has(#crmDate) .crm-choice{min-height:72px;padding-top:8px;padding-bottom:8px}
+ .crm:has(#crmDate)>.crm-btn{min-height:50px;font-size:19px}
+}
+@media(max-width:599px){
+ table.antplan th:first-child{width:32%}
+ table.antplan th:nth-child(2){width:26%}
+ table.antplan {font-size:12px}
+ table.antplan th{font-size:10px;letter-spacing:0;padding:8px 3px}
+ table.antplan td{padding:8px 3px}
+ table.antplan td:not(:first-child){white-space:nowrap}
+}
+
+@media(min-width:1024px){
+ .crm .crm-presets{width:364px;max-width:100%;align-self:flex-start}
+ .drawer .acts{row-gap:8px}
+}
+.row>span:first-child,.hitem>span:first-child{overflow-wrap:break-word}
 </style></head><body><div id="app"><main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main></div>
 <script>
 /*CORE*/
@@ -1108,7 +1471,7 @@ async function confirmFlow(){if(flowStep()!=='qty'||(pic.mode!=='in'&&pic.mode!=
 function homeAlertLine(){const low=lowKeys(D).length;const buys=buyAlertVisible()?liveShortfalls(D).length:0;
  if(!low&&!buys)return'';
  const parts=[];if(low)parts.push('Мало на складе: '+low+' позиц.');if(buys)parts.push('Докупить по заказам: '+buys+' позиц.');
- return`<button class="home-alert" id="homeAlert" onclick="go('inv')">${esc(parts.join(' · '))} ›</button>`}
+ return`<button class="home-alert" id="homeAlert" onclick="go('inv')">${parts.map(x=>`<span class="home-alert-part">${esc(x)}</span>`).join('<span class="home-alert-sep"> · </span>')}<span class="home-alert-arrow"> ›</span></button>`}
 function picHomeView(){return`${homeAlertLine()}${typeof rjHome==='function'?rjHome():''}<div class="picgrid" id="picgrid">${TILES.map(t=>`<button class="pictile" data-tile="${t.id}" onclick="openTile('${t.id}')"><span class="picimg"><img src="${t.img}" alt="${esc(t.label)}" draggable="false"></span><span class="piccap">${esc(t.label)}</span></button>`).join('')}</div>`}
 function backBtn(){return`<button class="backbtn" id="backBtn" onclick="goBack()">← Назад</button>`}
 function tileView(){const t=tileById(pic.tile)||TILES[0];const k=flowKey();
@@ -1176,8 +1539,8 @@ function rowP(k,label,extra,acts){const bits=stockBits(D,k);
  const qty=`<span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span>`;
  const act=acts||`<button onclick="adjDlg('${k}')">Изменить</button>`;
  if(isDesk())return`<tr id="${rowId(k)}"><td>${esc(label)}${extra?'<div class="small">'+extra+'</div>':''}<div class="small">${esc(bits)}</div></td><td class="num">${qty}</td><td class="acts">${act}</td></tr>`+(adjFormHtml(k)?`<tr><td colspan="3">${adjFormHtml(k)}</td></tr>`:'');
- return`<div class="row" id="${rowId(k)}"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}<br><span class="small">${esc(bits)}</span></span>${qty}${act}</div>${adjFormHtml(k)}`}
-function stockTable(inner){if(!inner)return'';if(!isDesk())return inner;return`<div class="tablewrap"><table class="data"><thead><tr><th>Позиция</th><th>Остаток</th><th></th></tr></thead><tbody>${inner}</tbody></table></div>`}
+ return`<div class="row stock-row" id="${rowId(k)}"><span>${esc(label)}${extra?'<br><span class="small">'+extra+'</span>':''}<br><span class="small">${esc(bits)}</span></span>${qty}${act}</div>${adjFormHtml(k)}`}
+function stockTable(inner){if(!inner)return'';if(!isDesk())return inner;return`<div class="tablewrap"><table class="data stock-table"><thead><tr><th>Позиция</th><th>Остаток</th><th></th></tr></thead><tbody>${inner}</tbody></table></div>`}
 function invView(){const t=D.types.find(x=>x.id===invTab);if(!t&&invTab!=='shared')invTab='shared';
  let body='';
  if(invTab==='shared'){const items=blankItems(D);const sumS=items.reduce((s,x)=>s+x.stock,0),sumE=items.reduce((s,x)=>s+x.expected,0);
@@ -1459,11 +1822,11 @@ ${noDbiType(t)?`<p class="small">Рупор ${esc(t.name)} без вариант
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
 <p class="small">Рупор ×${D.vbom?.horn?.qty??1} · стакан ×${D.vbom?.cup?.qty??1} на антенну</p>
 <h3>Детали на весь ${esc(t.name)}</h3>`:''}
-<table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.filter(p=>!removedPlugPart(p)&&(tid||!p.archived)).map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
+<table class="bom-table"><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.filter(p=>!removedPlugPart(p)&&(tid||!p.archived)).map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
 <td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" step="0.01" inputmode="decimal" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
 <td><input style="margin:0;width:64px" type="number" value="${D.thr[k]||0}" onchange="if(+this.value>=0){D.thr['${k}']=+this.value;saveCfg()}"></td><td><button class="d" onclick="pDel('${tid}','${p.id}')">✕</button></td></tr>`}).join('')}</table>
-<form onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/бал.)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
+<form class="bom-form" onsubmit="pAdd('${tid}');return false"><h3>Новая деталь ${t?'для '+esc(t.name):'(общая)'}</h3><input id="pn" placeholder="Название" required><div class="line"><input id="pu" placeholder="Ед. (шт/бал.)" value="шт"><input id="pq" type="number" placeholder="На 1 антенну" required><input id="pt" type="number" placeholder="Мин." value="0"></div><button class="p btn-w" type="submit">Добавить деталь</button></form>
 ${t?'':`<h3>Нормы рупора / стакана</h3><div class="line"><label class="small">Рупор ×<input type="number" style="margin:0" value="${D.vbom?.horn?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.horn=D.vbom.horn||{name:'Рупор',unit:'шт'};D.vbom.horn.qty=+this.value||1;D.vbom.horn.name='Рупор';saveCfg()"></label>
 <label class="small">Стакан ×<input type="number" style="margin:0" value="${D.vbom?.cup?.qty??1}" onchange="D.vbom=D.vbom||{};D.vbom.cup=D.vbom.cup||{name:'Стакан',unit:'шт'};D.vbom.cup.qty=+this.value||1;saveCfg()"></label></div>
 <p class="small">Части рупора списываются только при отправке на сварку.</p>`}</div>${partnersCard()}`}
@@ -1525,12 +1888,12 @@ function weldView(){if(needsMig(D))return`<div class="card"><p class="small">С�
  const pTot=partners.map(pr=>{let rec=0,ret=0;codes.forEach(c=>{const w=weldRec(pr._id,c.code,map);rec+=+w.received||0;ret+=+w.returned||0});return{name:pr.name,received:rec,returned:ret,rem:Math.max(0,rec-ret)}});
  return`<div class="card"><h2>Сварка</h2>
 <p class="small">1 рупор = 2 части</p>
-<div class="line"><button class="p" onclick="openWeldDlg('send')">Отправить</button><button class="p" onclick="openWeldDlg('recv')">Принять</button></div>
+<div class="line weld-actions"><button class="p" onclick="openWeldDlg('send')">Отправить</button><button class="p" onclick="openWeldDlg('recv')">Принять</button></div>
 ${dlg}
 <div class="line" style="flex-wrap:wrap"><select style="max-width:170px" onchange="weldFilter=this.value;render()"><option value="act" ${weldFilter==='act'?'selected':''}>С наличием / движением</option><option value="rem" ${weldFilter==='rem'?'selected':''}>На сварке</option><option value="parts" ${weldFilter==='parts'?'selected':''}>Есть части</option><option value="all" ${weldFilter==='all'?'selected':''}>Все типы</option></select>
 <select style="max-width:160px" onchange="weldGhz=this.value;render()"><option value="all" ${weldGhz==='all'?'selected':''}>Все ГГц</option><option value="sheet" ${weldGhz==='sheet'?'selected':''}>5–9 ГГц</option></select></div>
 <div class="pipe" style="margin:10px 0"><div class="step"><span class="small">всего частей</span><b>${totals.blanks}</b></div><div class="arr">→</div><div class="step"><span class="small">на сварке</span><b class="${totals.welding?'low':''}">${totals.welding}</b></div><div class="arr">→</div><div class="step"><span class="small">всего рупоров</span><b>${totals.horns}</b></div></div>
-${cards}
+<div class="weld-list">${cards}</div>
 <p class="small">По партнёрам: ${pTot.map(t=>esc(t.name)+' — отправили '+t.received+', вернули '+t.returned+', на сварке '+t.rem).join('; ')||'—'}${totals.expected?' · ожидается частей: '+totals.expected:''}.</p></div>
 <div class="card"><h2>Журнал сварки</h2><table><tr><th>Когда</th><th>Операция</th><th>Кол-во</th></tr>
 ${(D.weldingLog||[]).slice(0,40).map(l=>`<tr><td class="small">${fmt(l.ts)}<br>${esc(l.user)}</td><td>${esc(l.kind)} · ${esc(partnerLabel(l.partnerId,l.partnerName))} · ${esc(l.code)}</td><td>${l.qty||''}</td></tr>`).join('')||'<tr><td colspan="3" class="small">Пусто</td></tr>'}</table></div>`}
@@ -1571,7 +1934,7 @@ async function doWeld(){const pid=$('#wpartner')&&$('#wpartner').value,code=$('#
 function backup(){return`<div class="card"><h2>Резервная копия</h2><button class="btn-w" onclick="exp()">⬇ Экспорт JSON</button><label class="small">Импорт JSON:</label><input type="file" accept=".json" onchange="imp(this.files[0])"></div>`}
 function exp(){const b=new Blob([JSON.stringify({...D,users:undefined},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sprut-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;f.text().then(async t=>{const n=JSON.parse(t);if(!n.stock)throw 0;if(confirm('Заменить облачные данные этой копией?')){await FB.importLocal(migrate(n));ok('Импортировано');render()}}).catch(()=>{bad('Неверный файл');render()})}
-const APP_VERSION='v43';
+const APP_VERSION='v44';
 if('serviceWorker'in navigator){
  const sw=navigator.serviceWorker;
  let hadController=!!sw.controller,reloading=false,updateReady=false;
