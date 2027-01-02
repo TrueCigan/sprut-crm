@@ -234,6 +234,30 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 .crm table th:first-child,.crm table td:first-child{text-align:left}
 .crm .backbtn{white-space:nowrap;flex-shrink:0}
 @media(max-width:370px){.crm .backbtn{padding:0 12px;font-size:18px}.crm-menu .crm-top{gap:8px}.crm-menu h1{font-size:20px}}
+.crm-pricedline{flex-wrap:wrap;row-gap:8px}
+.crm-pricedline>b{flex:1;min-width:0}
+.crm-priceedit{flex:0 0 100%;width:100%;display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);align-items:end;gap:10px}
+.pr-col{min-width:0}
+.pr-sum{min-height:54px;display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:18px;overflow-wrap:anywhere}
+.crm-total{background:#111;color:#fff;border:2px solid #111;border-radius:20px;padding:18px 16px}
+.crm-total-label{font-size:18px;font-weight:750}
+.crm-total-value{font-size:44px;line-height:1.15;font-weight:900;margin-top:4px;overflow-wrap:anywhere}
+.crm-total-review .crm-total-value{font-size:52px}
+.crm .crm-total .crm-error,.pr-note{font-size:15px;line-height:1.4;margin-top:8px;background:#fff;color:#111;border-radius:10px;padding:8px 10px}
+.crm-ordertotal{font-size:18px;border-top:1px solid #ddd;padding-top:6px;margin-top:3px}
+.crm-ordertotal b{font-weight:900}
+.pr-detail{display:flex;flex-direction:column;gap:3px;font-size:16px}
+.pr-page{margin:0 auto 12px}
+.pr-groups{display:flex;flex-direction:column;gap:12px}
+.pr-row{display:grid;grid-template-columns:minmax(60px,.7fr) minmax(0,2fr);gap:8px;align-items:center;border-top:1px solid #ddd;padding-top:10px}
+.pr-row.pr-nd{grid-template-columns:1fr}
+.pr-cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pr-cell{min-width:0;font-size:13px;color:#444}
+.pr-page .pr-cell input{padding:8px;min-height:48px;border-radius:12px;font-size:17px}
+.crm .pr-invalid{border-color:#c62828;outline:1px solid #c62828}
+.pr-readonly{display:block;font-size:18px;color:#111}
+@media(min-width:1024px){.pr-page{max-width:1100px}.pr-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:370px){.crm-priceedit{grid-template-columns:110px minmax(0,1fr);gap:8px}.pr-sum{font-size:16px}.crm-total-value,.crm-total-review .crm-total-value{font-size:38px}.pr-row{grid-template-columns:1fr;gap:4px}.pr-row>b{font-size:15px}}
 </style></head><body><div id="app"></div>
 <script>
 /*CORE*/
@@ -707,7 +731,9 @@ function placeOrder(d,lines,user,meta){meta=meta||{};const req=requirements(d,li
   return{key:x.key,name:partName(d,x.key),need:x.need,have,deducted:0,reserved:x.need,short}});
  const shortfalls=parts.filter(p=>p.short>0).map(p=>({key:p.key,name:p.name,need:p.need,have:p.have,short:p.short}));
  const flines=lines.filter(l=>+l.qty>0).map(l=>{const pv=parseVariant(l),typeId=pv.typeId,conn=pv.conn,dbi=liveHornDbi(d,typeId,pv.dbi);return{variant:typeId+'|'+dbi+'|'+conn,type:typeId,dbi,conn,label:variantLabel(typeId,dbi,conn),name:variantLabel(typeId,dbi,conn),qty:+l.qty}});
- d.orders.unshift({id,ts,user,status:'new',stockMode:'reserve',clientId:meta.clientId||'',clientName:meta.clientName||'',deadline:meta.deadline,note:meta.note||'',lines:flines,parts,shortfalls,hasShortfall:shortfalls.length>0,shipments:[]});
+ const order={id,ts,user,status:'new',stockMode:'reserve',clientId:meta.clientId||'',clientName:meta.clientName||'',deadline:meta.deadline,note:meta.note||'',lines:flines,parts,shortfalls,hasShortfall:shortfalls.length>0,shipments:[]};
+ if(meta.priced){const pr=pricingFromValues(flines,lines.filter(l=>+l.qty>0).map(l=>l.unitPrice));order.lines=pr.lines;order.total=pr.total;order.currency='UAH'}
+ d.orders.unshift(order);
  return{id,parts,shortfalls,reserved:true}}
 function lineKey(l){return l.variant||((l.type||l.typeId)+'|'+l.dbi+'|'+l.conn)}
 function todayISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw'}).format(new Date())}
@@ -841,7 +867,7 @@ function isDesk(){return window.matchMedia('(min-width:1024px)').matches}
 let DESK=isDesk();
 window.addEventListener('resize',()=>{const d=isDesk();if(d!==DESK){DESK=d;if(typeof U!=='undefined'&&U&&typeof D!=='undefined'&&D)render()}});
 const NAV_ITEMS=[['home','Главная'],['crm','Заказы'],['inv','Склад'],['weld','Сварка'],['set','Ещё']];
-function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',crm:'Заказы и клиенты',set:'Ещё'})[view]||'SPRUT·CRM'}
+function pageTitle(){return ({home:'Склад в картинках',today:'Сегодня',tile:'',flow:'',inv:'Склад',weld:'Сварка',order:'Новый заказ',orders:showForm?'Новый заказ':'Заказы',hist:'Заказы',crm:'Заказы и клиенты',set:typeof pricePage!=='undefined'&&pricePage?'Цены':'Ещё'})[view]||'SPRUT·CRM'}
 function closePanel(){if(showForm)showForm=false;if(orderOpen&&isDesk())orderOpen=null;if(shipDlg)shipDlg=null;render()}
 function drawerHtml(inner){if(!inner)return'';return`<div class="drawer-bg" onclick="closePanel()"></div><aside class="drawer" id="drawer"><div class="line" style="margin-bottom:12px"><span class="page-title">Панель</span><button style="flex:0 0 44px;min-height:40px" onclick="closePanel()">✕</button></div>${inner}</aside>`}
 function panelHtml(){if(!isDesk())return'';
@@ -857,6 +883,7 @@ function panelHtml(){if(!isDesk())return'';
    acts.push(`<button class="d" onclick="doCancel('${o._id}')">Отменить заказ</button>`)}
   return drawerHtml(`<div class="card"><h2>${esc(o.clientName||'—')} · #${o.id}${stageChip(o)}</h2>
    <p class="small">Срок: ${fmtD(o.deadline)} · ${esc(linesSummary(o))}</p>
+   <div onclick="event.stopPropagation()"><p><b>Общая сумма: ${orderTotalText(o)}</b> <button onclick="openOrder('${esc(o._id)}')">Открыть заказ и цены</button></p></div>
    ${acts.length?`<div class="acts" style="margin:8px 0">${acts.join('')}</div>`:''}
    ${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}</div>`)}
  return''}
@@ -999,10 +1026,10 @@ function flowKey(){const t=pic.tile;
  if(t==='mesh')return (D.shared||[]).some(p=>p.id==='mesh')?'mesh':null;
  return null}
 function ghzLabel(t){return String(t.name||t.id).replace(/\s*ГГц\s*/,'')+' ГГц'}
-function snap(){return{sprut:1,view,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false,...(typeof crm!=='undefined'?{crm:JSON.parse(JSON.stringify(crm)),cw:cw?JSON.parse(JSON.stringify(cw)):null}:{})}}
+function snap(){return{sprut:1,view,pricePage:typeof pricePage!=='undefined'&&pricePage,pic:JSON.parse(JSON.stringify(pic)),menuOpen:false,...(typeof crm!=='undefined'?{crm:JSON.parse(JSON.stringify(crm)),cw:cw?JSON.parse(JSON.stringify(cw)):null}:{})}}
 function navPush(){history.pushState(snap(),'')}
 function navReplace(){history.replaceState(snap(),'')}
-window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;if(s.crm){crm=JSON.parse(JSON.stringify(s.crm));if(s.cw)cw=JSON.parse(JSON.stringify(s.cw))}pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.sprut)return;view=s.view;if(typeof pricePage!=='undefined')pricePage=!!s.pricePage;if(s.crm){crm=JSON.parse(JSON.stringify(s.crm));if(s.cw)cw=JSON.parse(JSON.stringify(s.cw))}pic={...pic,...s.pic};menuOpen=false;render();scrollTo(0,0)});
 function openTile(id){const t=tileById(id);if(!t)return;
  if(t.orders){view='orders';showForm=false;oChip='open';navPush();render();scrollTo(0,0);return}
  pic={tile:id,mode:null,kind:null,typeId:null,dbi:null,conn:null,item:null,belt:null,qty:1,step:0,err:'',done:''};view='flow';navPush();render();scrollTo(0,0)}
@@ -1097,9 +1124,9 @@ ${pic.err?`<div class="flowerr" id="flowErr">${esc(pic.err)}</div>`:''}${pic.don
 function menuHtml(){if(!menuOpen)return'';
  const items=[['today','Сегодня (сводка)'],['crm','Заказы и клиенты'],['inv','Склад (таблица)'],['weld','Сварка'],['set','Ещё (экспорт, админ)']];
  return`<div class="menu-bg" onclick="menuOpen=false;render()"></div><div class="menu-pop" id="menuPop">${items.map(([v,l])=>`<button onclick="menuGo('${v}')">${l}</button>`).join('')}<button onclick="logout()">Выйти</button></div>`}
-function menuGo(v){menuOpen=false;if(['orders','crm','order','hist'].includes(v)){go(v);return}view=v;navPush();render();scrollTo(0,0)}
+function menuGo(v){menuOpen=false;if(typeof pricePage!=='undefined')pricePage=false;if(['orders','crm','order','hist'].includes(v)){go(v);return}view=v;navPush();render();scrollTo(0,0)}
 function go(v){menuOpen=false;const before=view;const r=goInner(v);if(view!==before||true)navPush();return r}
-function goInner(v){if(v==='orders'||v==='crm'){crmEnter('menu')}else if(v==='order'){crmEnter('new')}else if(v==='hist'){crmEnter('history');crm={stack:[{p:'menu'},{p:'history'}]}}else{view=v}render();scrollTo(0,0);const m=document.querySelector('main');if(m&&view==='crm')m.scrollTop=0}
+function goInner(v){if(typeof pricePage!=='undefined')pricePage=false;if(v==='orders'||v==='crm'){crmEnter('menu')}else if(v==='order'){crmEnter('new')}else if(v==='hist'){crmEnter('history');crm={stack:[{p:'menu'},{p:'history'}]}}else{view=v}render();scrollTo(0,0);const m=document.querySelector('main');if(m&&view==='crm')m.scrollTop=0}
 function rowP(k,label,extra,acts){const bits=stockBits(D,k);
  const qty=`<span class="${cls(k)}" style="font-size:20px">${D.stock[k]||0} ${esc(partUnit(D,k))}</span>`;
  const act=acts||`<button onclick="adjDlg('${k}')">Изменить</button>`;
@@ -1242,10 +1269,11 @@ function orderCard(o,mode){const open=orderOpen===o._id;const d=daysLeft(o.deadl
  return`<div class="ocard ${rowCls}" id="ord_${o._id}" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';if(shipDlg&&shipDlg.oid!=='${o._id}')shipDlg=null;render()">
 <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(o.clientName||'—')}</b> · #${o.id}${stageChip(o)}</div><div class="small">${dlCell(o)}</div></div>
 <div>${esc(linesSummary(o))}</div>
+<div><b>Общая сумма: ${orderTotalText(o)}</b></div>
 <div class="small">Срок: ${fmtD(o.deadline)} · Отгружено ${tot.shipped} из ${tot.total}${shipDates(o).length?' · '+shipDates(o).map(fmtD).join(', '):''}</div>
 ${shortTxt}
 ${acts.length?`<div class="acts" style="margin-top:8px" onclick="event.stopPropagation()">${acts.join('')}</div>`:''}
-${open?`<div style="margin-top:8px">${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}<p class="small">▲ Нажмите карточку, чтобы свернуть</p></div>`:''}
+${open?`<div style="margin-top:8px"><button onclick="event.stopPropagation();openOrder('${esc(o._id)}')">Открыть заказ и цены</button>${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}<p class="small">▲ Нажмите карточку, чтобы свернуть</p></div>`:''}
 </div>`}
 function ordersTable(list,empty){if(!list.length)return empty;
  return`<div class="tablewrap"><table class="data"><thead><tr><th>Клиент</th><th>№</th><th>Статус</th><th>Позиции</th><th>Срок</th><th>Отгрузка</th><th></th></tr></thead><tbody>
@@ -1259,7 +1287,7 @@ ${list.map(o=>{const tot=orderTotals(o);const d=daysLeft(o.deadline);const rowCl
    acts.push(`<button class="d" onclick="event.stopPropagation();doCancel('${o._id}')">Отменить заказ</button>`)}
   return`<tr class="ocard ${rowCls}" id="ord_${o._id}" onclick="orderOpen=orderOpen==='${o._id}'?null:'${o._id}';if(shipDlg&&shipDlg.oid!=='${o._id}')shipDlg=null;render()">
    <td><b>${esc(o.clientName||'—')}</b></td><td>#${o.id}</td><td>${stageChip(o)}</td>
-   <td class="small">${esc(linesSummary(o))}</td><td>${dlCell(o)}</td>
+   <td class="small">${esc(linesSummary(o))}<div><b>Общая сумма: ${orderTotalText(o)}</b></div></td><td>${dlCell(o)}</td>
    <td>Отгружено ${tot.shipped} из ${tot.total}${short}</td>
    <td class="acts" onclick="event.stopPropagation()">${acts.join('')}</td></tr>`}).join('')}
 </tbody></table></div>`}
@@ -1324,7 +1352,8 @@ function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажи
  let id='belt_'+raw.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(id==='belt_'||(D.shared||[]).some(p=>p.id===id))id='belt_'+Date.now().toString(36);
  D.shared.push({id,name,unit:(belts()[0]||{}).unit||'шт',qty:0});D.stock[id]=D.stock[id]||0;if(D.thr[id]==null)D.thr[id]=0;
  saveCfg();ok('Тип ленты добавлен');render()}
-function setView(){const body=(typeof rjCard==='function'?rjCard():'')+clientsCard()+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+function setView(){if(typeof pricePage!=='undefined'&&pricePage)return pricesView();
+ const body=(me().admin?priceCard():'')+(typeof rjCard==='function'?rjCard():'')+clientsCard()+(me().admin?'':priceCard())+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
@@ -1504,5 +1533,6 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 <script src="xlsx-import-20261208.js" charset="utf-8"></script>
 <script src="recon-20270101.js" charset="utf-8"></script>
 <script src="export.js" charset="utf-8"></script>
+<script src="prices.js" charset="utf-8"></script>
 <script src="crm.js" charset="utf-8"></script>
 <script type="module" src="db.js"></script></body></html>

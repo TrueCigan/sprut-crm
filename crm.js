@@ -99,6 +99,7 @@ function crmOrderRow(o){
  <span class="crm-orderhead"><b>${esc(o.clientName||'—')}</b><span class="crm-num">#${esc(o.id)}</span></span>
  <span class="crm-deadline">${crmDeadline(o)}${STAGE[orderStage(o)]?'<span class="crm-status"> · '+esc(STAGE[orderStage(o)])+'</span>':''}</span>
  ${open?`<span class="crm-strong">${rem.length?'Осталось отгрузить: '+fmtN(tot.remaining)+' из '+fmtN(tot.total):'Отгружено всё'}</span>${rem.map(x=>`<span>${esc(crmLabel(x.l))} — ${fmtN(x.rem)} шт</span>`).join('')}${tot.shipped?`<span>Уже отгружено: ${fmtN(tot.shipped)}</span>`:''}`:`<span>${esc(linesSummary(o))}</span>`}
+ <span class="crm-ordertotal">Общая сумма: <b>${orderTotalText(o)}</b></span>
  </span><span class="crm-arrow">›</span></button>`;
 }
 function crmMonth(s){if(!s)return'Без даты';const d=new Date(s.length===10?s+'T12:00:00':s);if(isNaN(d))return'Без даты';const t=d.toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'Europe/Warsaw'});return t.charAt(0).toUpperCase()+t.slice(1)}
@@ -123,7 +124,7 @@ function crmShortage(){
  if(!buyAlertVisible())return'';
  return`<details class="crm-card crm-shortage" id="crmShortage"${crmCur().p==='saved'?' open':''}><summary>Нужно докупить по заказам: ${buys.length} поз.</summary>${buys.map(p=>`<div class="crm-short crm-red">${esc(p.name)} — ${fmtN(p.short)}</div>`).join('')}<button class="crm-btn" onclick="dismissBuy()">Уже решено</button></details>`;
 }
-function crmOpenOrder(id){shipDlg=null;crmPush('order',{id})}
+function crmOpenOrder(id){shipDlg=null;orderPriceEdit=null;crmPush('order',{id})}
 
 function crmClientCard(id){
  const c=(D.clients||[]).find(x=>x._id===id);
@@ -180,12 +181,12 @@ function crmNewInit(clientId){
 function crmStep(s){cw.step=s;cw.err='';navReplace();render();crmScroll()}
 function crmPickClient(id){cw.clientId=id;crmStep('type')}
 function crmType(){return(D.types||[]).find(t=>t.id===cw.typeId)}
-function crmPickType(id){const t=(D.types||[]).find(x=>x.id===id);if(!t)return;cw.typeId=id;cw.dbi=null;cw.conn=null;
+function crmPickType(id){const t=(D.types||[]).find(x=>x.id===id);if(!t)return;if(cw.typeId!==id)cw.priceEdit=null;cw.typeId=id;cw.dbi=null;cw.conn=null;
  if(noDbiType(t)){cw.dbi=t.dbis[0];crmAfterDbi()}else crmStep('dbi')}
-function crmPickDbi(v){cw.dbi=dbiOf(v);crmAfterDbi()}
+function crmPickDbi(v){const n=dbiOf(v);if(cw.dbi!==n)cw.priceEdit=null;cw.dbi=n;crmAfterDbi()}
 function crmAfterDbi(){const cs=crmType().conns||DEFAULT_CONNS;if(cs.length===1){cw.conn=cs[0];crmStep('qty')}else crmStep('conn')}
-function crmPickConn(v){cw.conn=+v;crmStep('qty')}
-function crmQty(delta){const n=Math.trunc(+cw.qty)||1;cw.qty=Math.max(1,n+delta);const el=$('#crmQty');if(el)el.value=cw.qty}
+function crmPickConn(v){if(cw.conn!==+v)cw.priceEdit=null;cw.conn=+v;crmStep('qty')}
+function crmQty(delta){const n=Math.trunc(+cw.qty)||1;cw.qty=Math.max(1,n+delta);const el=$('#crmQty');if(el)el.value=cw.qty;crmUpdatePricing()}
 function crmQtyNext(){
  const n=+$('#crmQty').value;
  if(!Number.isInteger(n)||n<1){cw.err='Укажите целое количество, не меньше 1';render();return}
@@ -194,17 +195,17 @@ function crmQtyNext(){
 function crmCurrentLines(){
  if(!cw)return[];
  const out=cw.lines.map(l=>({...l}));
- if(cw.typeId&&cw.dbi!=null&&cw.conn!=null)out.push({variant:cw.typeId+'|'+cw.dbi+'|'+cw.conn,qty:+cw.qty});
+ if(cw.typeId&&cw.dbi!=null&&cw.conn!=null){const l={variant:cw.typeId+'|'+cw.dbi+'|'+cw.conn,qty:+cw.qty};if(cw.priceEdit&&cw.priceEdit.variant===l.variant)l.priceEdit=cw.priceEdit.value;out.push(l)}
  return out;
 }
 function crmSetDays(n){cw.deadline=crmDate(n);render()}
 function crmDeadlineNext(){if(!cw.deadline||!/^\d{4}-\d{2}-\d{2}$/.test(cw.deadline)){cw.err='Укажите дату срока';render();return}crmStep('review')}
 function crmAddAnother(){
- cw.lines=crmCurrentLines();cw.typeId=null;cw.dbi=null;cw.conn=null;cw.qty=1;cw.adding=true;crmStep('type');
+ cw.lines=crmCurrentLines();cw.priceEdit=null;cw.typeId=null;cw.dbi=null;cw.conn=null;cw.qty=1;cw.adding=true;crmStep('type');
 }
 function crmRemoveLine(i,current){
- if(current){cw.typeId=null;cw.dbi=null;cw.conn=null;cw.qty=1;
-  if(cw.lines.length){const l=cw.lines.pop(),p=parseVariant(l);cw.typeId=p.typeId;cw.dbi=p.dbi;cw.conn=p.conn;cw.qty=l.qty}
+ if(current){cw.typeId=null;cw.dbi=null;cw.conn=null;cw.qty=1;cw.priceEdit=null;
+  if(cw.lines.length){const l=cw.lines.pop(),p=parseVariant(l);cw.typeId=p.typeId;cw.dbi=p.dbi;cw.conn=p.conn;cw.qty=l.qty;if(priceOwn(l,'priceEdit'))cw.priceEdit={variant:l.variant,value:l.priceEdit}}
   else{cw.step='type'}
  }else cw.lines.splice(i,1);
  render();
@@ -222,7 +223,7 @@ function crmWizard(){
  if(!t)return frame('Новый заказ','<button class="crm-btn" onclick="crmStep(\'type\')">Выберите диапазон</button>');
  if(cw.step==='dbi')return frame('Усиление',`<div class="crm-choices">${(t.dbis||DEFAULT_DBIS).map(d=>crmChoice(esc(d)+' дБи',`crmPickDbi('${esc(d)}')`,'готовых: '+fmtN(D.stock[t.id+'|'+d+'|horn']||0),`data-crm-dbi="${esc(d)}"`)).join('')}</div>`);
  if(cw.step==='conn')return frame('Сколько разъёмов?',`<div class="crm-choices">${(t.conns||DEFAULT_CONNS).map(c=>crmChoice(esc(c)+( +c===1?' разъём':' разъёма'),`crmPickConn(${+c})`,'стаканов: '+fmtN(D.stock[t.id+'|'+c+'|cup']||0),`data-crm-conn="${esc(c)}"`)).join('')}</div>`);
- if(cw.step==='qty')return frame('Сколько антенн?',`<div class="crm-card"><b>${esc(variantLabel(cw.typeId,cw.dbi,cw.conn))}</b></div><div class="crm-qty"><button aria-label="Меньше" onclick="crmQty(-1)">−</button><input id="crmQty" type="number" inputmode="numeric" min="1" step="1" value="${esc(cw.qty)}" oninput="cw.qty=this.value"><button aria-label="Больше" onclick="crmQty(1)">+</button></div><div class="crm-presets">${[1,2,5,10].map(n=>`<button onclick="cw.qty=${n};$('#crmQty').value=${n}">${n}</button>`).join('')}</div><button class="crm-btn primary big" id="crmQtyNext" onclick="crmQtyNext()">Далее</button>`);
+ if(cw.step==='qty')return frame('Сколько антенн?',`<div class="crm-card"><b>${esc(variantLabel(cw.typeId,cw.dbi,cw.conn))}</b>${crmPriceEditor(cw.lines.length,crmCurrentLines()[cw.lines.length],'qty')}</div><div class="crm-qty"><button aria-label="Меньше" onclick="crmQty(-1)">−</button><input id="crmQty" type="number" inputmode="numeric" min="1" step="1" value="${esc(cw.qty)}" oninput="cw.qty=this.value;crmUpdatePricing()"><button aria-label="Больше" onclick="crmQty(1)">+</button></div><div class="crm-presets">${[1,2,5,10].map(n=>`<button onclick="cw.qty=${n};$('#crmQty').value=${n};crmUpdatePricing()">${n}</button>`).join('')}</div><button class="crm-btn primary big" id="crmQtyNext" onclick="crmQtyNext()">Далее</button>`);
  if(cw.step==='deadline')return frame('Срок заказа',`<div class="crm-choices">${[[1,'Завтра'],[3,'Через 3 дня'],[7,'Через неделю'],[14,'Через 2 недели']].map(([n,l])=>`<button class="crm-choice ${cw.deadline===crmDate(n)?'selected':''}" data-crm-days="${n}" onclick="cw.deadline=crmDate(${n});crmDeadlineNext()"><span>${l}</span><small class="${cw.deadline===crmDate(n)?'crm-white':''}">${fmtD(crmDate(n))}</small></button>`).join('')}</div><label class="crm-label" for="crmDate">Или выберите дату</label><input class="crm-date" id="crmDate" type="date" value="${esc(cw.deadline)}" oninput="cw.deadline=this.value"><button class="crm-btn primary big" id="crmDeadlineNext" onclick="crmDeadlineNext()">Далее</button>`);
 
  const ls=crmCurrentLines(),req=requirements(D,ls),res=reservedMap(D);
@@ -231,8 +232,9 @@ function crmWizard(){
  return crmFrame('Проверьте заказ',`${err}<div class="crm-card" id="crmReview">
  <div><span class="crm-label">Клиент</span><b class="crm-big">${esc(cl?cl.name:'—')}</b></div>
  <div><span class="crm-label">Срок</span><b class="crm-big">${fmtD(cw.deadline)}</b></div>
- ${ls.map((l,i)=>{const p=parseVariant(l),current=i===cw.lines.length;return`<div class="crm-line"><b>${fmtN(l.qty)} × ${esc(variantLabel(p.typeId,p.dbi,p.conn))}</b>${ls.length>1?`<button class="crm-remove" aria-label="Убрать позицию" onclick="crmRemoveLine(${i},${current})">✕</button>`:''}</div>`}).join('')}
+ ${ls.map((l,i)=>{const p=parseVariant(l),current=i===cw.lines.length;return`<div class="crm-line crm-pricedline"><b>${fmtN(l.qty)} × ${esc(variantLabel(p.typeId,p.dbi,p.conn))}</b>${ls.length>1?`<button class="crm-remove" aria-label="Убрать позицию" onclick="crmRemoveLine(${i},${current})">✕</button>`:''}${crmPriceEditor(i,l,'review')}</div>`}).join('')}
  </div>
+ <div class="crm-total crm-total-review" id="crmReviewTotal" aria-live="polite">${crmTotalHtml(pricePreview(ls,ls.map(crmPriceRaw)))}</div>
  <div class="crm-card"><b class="crm-big">Потребуется</b><p>Детали будут обещаны в заказах. Со склада спишутся, когда запишете отгрузку.</p>
  <table class="crm-req"><tr><th>Деталь</th><th>Нужно</th><th>На складе</th></tr>${req.map(x=>`<tr><td>${esc(partName(D,x.key))}${(res[x.key]||0)?`<div class="crm-muted">уже обещано: ${fmtN(res[x.key])}</div>`:''}</td><td>${fmtN(x.need)}</td><td class="${x.short?'crm-red':''}">${fmtN(x.have)}</td></tr>`).join('')}</table></div>
  ${warns.length?`<div class="crm-card crm-warning" id="crmWarn"><b class="crm-red">Можно оформить, но на складе не хватает:</b>${warns.map(x=>`<div class="crm-red">${esc(partName(D,x.key))}: ${esc(shortPlain(D,x))}</div>`).join('')}</div>`:''}
@@ -247,10 +249,10 @@ async function crmSaveOrder(){
  try{
   if(!cl)throw Error('Выберите клиента');
   if(!cw.deadline)throw Error('Укажите дату срока');
-  const ls=crmCurrentLines();if(!ls.length)throw Error('Добавьте антенны');
+  const ls=crmPricingLines();if(!ls.length)throw Error('Добавьте антенны');
   crmBusy=true;
   const btn=$('#crmSaveOrder');if(btn){btn.disabled=true;btn.textContent='Сохраняю…'}
-  const r=await FB.order(ls,{clientId:cl._id,clientName:cl.name,deadline:cw.deadline,note:(cw.note||'').trim()});
+  const r=await FB.order(ls,{clientId:cl._id,clientName:cl.name,deadline:cw.deadline,note:(cw.note||'').trim(),priced:true});
   crmSaved={id:typeof r==='object'?r.id:r,shortfalls:(r&&r.shortfalls)||[]};
   crmBusy=false;cw=null;crm={stack:[{p:'menu'},{p:'saved'}]};navReplace();render();crmScroll();
  }catch(e){crmBusy=false;if(cw)cw.err=FB.err(e);render()}
@@ -259,7 +261,7 @@ function crmSavedView(){
  if(!crmSaved)return crmMenu();
  const o=(D.orders||[]).find(x=>String(x.id)===String(crmSaved.id));
  const sf=crmSaved.shortfalls||[];
- return crmFrame('Заказ #'+esc(crmSaved.id)+' сохранён',`<div class="crm-card" id="crmSaved">Детали обещаны в заказе. Со склада они спишутся при отгрузке.</div>
+ return crmFrame('Заказ #'+esc(crmSaved.id)+' сохранён',`<div class="crm-card" id="crmSaved"><div>Детали обещаны в заказе. Со склада они спишутся при отгрузке.</div>${o?`<div class="crm-ordertotal">Общая сумма: <b>${orderTotalText(o)}</b></div>`:''}</div>
  ${sf.length?`<div class="crm-card crm-warning" id="crmSavedShort"><b class="crm-red">На складе не хватает:</b>${sf.map(p=>{const h=hornShortHint(D,p.key);return`<div class="crm-red">${esc(p.name)} — ${fmtN(p.short)}${h?' ('+esc(h)+')':''}</div>`}).join('')}</div>${crmShortage()}`:''}
  ${o?`<button class="crm-btn primary big" id="crmSavedOpen" onclick="crm.stack=[{p:'menu'},{p:'${isOpenOrder(o)?'active':'history'}'}];crmOpenOrder('${esc(o._id)}')">Открыть заказ</button>`:''}
  <button class="crm-btn ${o?'':'primary'} big" id="crmSavedActive" onclick="crm.stack=[{p:'menu'}];crmSection('active')">Активные заказы</button>
@@ -279,6 +281,7 @@ function crmOrderDetail(id){
  <div><span class="chip">${esc(STAGE[stage]||stage)}</span></div>
  ${o.note?`<div class="crm-pre"><span class="crm-label">Комментарий</span>${esc(o.note)}</div>`:''}
  </div>
+ ${orderPriceDetail(o)}
  ${live.length?`<div class="crm-card crm-warning"><b class="crm-red">Не хватает на складе:</b>${live.map(p=>`<div class="crm-red">${esc(p.name||partName(D,p.key))} ×${fmtN(p.short)}</div>`).join('')}</div>${crmShortage()}`:''}
  <div class="crm-card"><b class="crm-big">Отгружено ${fmtN(tot.shipped)} из ${fmtN(tot.total)}</b>${open&&tot.remaining?`<div>Осталось отгрузить: <b>${fmtN(tot.remaining)}</b></div>`:''}
  <table><tr><th>Позиция</th><th>Заказ</th><th>Отгружено</th><th>Осталось</th></tr>${(o.lines||[]).map((l,i)=>`<tr><td>${esc(crmLabel(l))}</td><td>${fmtN(l.qty)}</td><td>${fmtN(lineShipped(o,i))}</td><td>${fmtN(lineRemaining(o,i))}</td></tr>`).join('')||'<tr><td colspan="4">Нет позиций</td></tr>'}</table></div>

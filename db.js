@@ -27,6 +27,19 @@ const docs=s=>s.docs.map(d=>({...d.data(),_id:d.id}));
 function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismissedThrough:0,orders:[],log:[],users:[],clients:[],partners:[],welding:[],weldingLog:[],schema:0,vbom:null,inventoryApplied:null,xlsxImportApplied:null,weldingSeeded:false};let got={cfg:0,stock:0};
  const done=()=>{if(got.cfg&&got.stock){if(!D.types.length){const s=seed();D.types=s.types;D.shared=s.shared;D.thr=s.thr;D.schema=s.schema;D.vbom=s.vbom;D.weldingSeeded=!!s.weldingSeeded;D.expected=s.expected||D.expected||{}}remote()}};
  subs.push(F.onSnapshot(R.cfg,s=>{const c=s.data()||{};D.types=c.types||[];D.shared=c.shared||[];D.thr=c.thr||{};D.schema=c.schema||0;D.vbom=c.vbom||null;D.inventoryApplied=c.inventoryApplied||null;D.xlsxImportApplied=c.xlsxImportApplied||null;D.xlsxImportAppliedAt=c.xlsxImportAppliedAt||null;D.weldingSeeded=!!c.weldingSeeded;got.cfg=1;done()},e=>fail(e)));
+ const priceRef=F.doc(db,'config','prices'),priceD=D;
+ let priceSeedStarted=false;
+ subs.push(F.onSnapshot(priceRef,{includeMetadataChanges:true},s=>{
+  if(D!==priceD)return;
+  const next=s.exists()?(s.data().prices||{}):null;
+  const changed=JSON.stringify(D.priceList??null)!==JSON.stringify(next);
+  D.priceList=next;
+  if(!s.exists()&&!s.metadata.fromCache&&ME&&ME.admin&&!priceSeedStarted){
+   priceSeedStarted=true;
+   F.runTransaction(db,async tx=>{const cur=await tx.get(priceRef);if(!cur.exists())tx.set(priceRef,{prices:priceSeed(),currency:'UAH',source:PRICE_SOURCE,updated:new Date().toISOString(),updatedBy:U||''})}).catch(e=>{console.error(e);priceSeedStarted=false});
+  }
+  if(changed)done();
+ },e=>{console.error(e)}));
  subs.push(F.onSnapshot(R.stock,s=>{const x=s.data()||{};D.stock=x.stock||{};D.expected=x.expected||{};D.buyDismissedThrough=+x.buyDismissedThrough||0;D.buyDismissedSig=x.buyDismissedSig||'';D.buyDismissedAt=x.buyDismissedAt||null;got.stock=1;done()},e=>fail(e)));
  subs.push(F.onSnapshot(F.collection(db,'users'),s=>{D.users=docs(s).map(u=>({...u,uid:u._id}));const m=D.users.find(u=>u.uid===ME.uid);
    if(!m||m.active===false){bad('Доступ отключён администратором');FB.logout();return}ME=m;done()},e=>fail(e)));
@@ -39,7 +52,7 @@ function startSync(){D={types:[],shared:[],thr:{},stock:{},expected:{},buyDismis
 }
 function fail(e){console.error(e);bad(err(e));if(e.code==='permission-denied'){FB.logout()}else render()}
 let BOOTING=false;
-onAuthStateChanged(auth,async u=>{if(BOOTING)return;unsub();if(!u){U=ME=D=null;await checkBoot();STATUS='ready';render();return}
+onAuthStateChanged(auth,async u=>{if(BOOTING)return;unsub();resetPriceState();if(!u){U=ME=D=null;await checkBoot();STATUS='ready';render();return}
  try{const p=await F.getDoc(F.doc(db,'users',u.uid));const d=p.data();
   if(!d||d.active===false){bad(d?'Доступ отключён администратором':'Пользователь не найден в списке доверенных');await signOut(auth);return}
   ME={...d,uid:u.uid};U=d.login;STATUS='ready';D=null;render();startSync()}catch(e){bad(err(e));await signOut(auth)}});
@@ -110,6 +123,40 @@ async function migrateWeldingDocs(batch){
   return notes;
 }
 W.FB={err,email,
+ async savePrices(changes){
+  if(!ME||!me().admin)throw Error('Только администратор');
+  const ref=F.doc(db,'config','prices');
+  return withTimeout(F.runTransaction(db,async tx=>{
+   const us=await tx.get(F.doc(db,'users',auth.currentUser.uid));
+   const u=us.data();if(!u||!u.admin||u.active!==true)throw Error('Только администратор');
+   const snap=await tx.get(ref);
+   const prices={...priceSeed(),...(snap.exists()?(snap.data().prices||{}):{})};
+   Object.entries(changes).forEach(([k,c])=>{
+    const cur=priceKnown(prices[k])?prices[k]:null;
+    if(cur!==c.before)throw Error('Цена «'+priceLabel(k)+'» уже изменена другим администратором. Откройте прайс заново.');
+    prices[k]=parsePrice(c.value);
+   });
+   tx.set(ref,{...(snap.exists()?snap.data():{currency:'UAH',source:PRICE_SOURCE}),prices,currency:'UAH',updated:new Date().toISOString(),updatedBy:U||''});
+   return prices;
+  }));
+ },
+ async saveOrderPrices(oid,payload,base){
+  if(!ME||!auth.currentUser)throw Error('Требуется вход');
+  return withTimeout(F.runTransaction(db,async tx=>{
+   const ref=F.doc(db,'orders',oid),snap=await tx.get(ref);
+   if(!snap.exists())throw Error('Заказ не найден');
+   const o=snap.data();
+   if(orderPriceSignature(o)!==base)throw Error('Заказ или его цены изменились. Отмените редактирование и откройте его снова.');
+   let patch;
+   if((o.lines||[]).length){
+    if(!Array.isArray(payload.values)||payload.values.length!==o.lines.length)throw Error('Укажите цены для позиций заказа');
+    const pr=pricingFromValues(o.lines,payload.values);
+    patch={lines:pr.lines,total:pr.total,currency:'UAH'};
+   }else patch={total:parsePrice(payload.direct),currency:'UAH'};
+   patch.pricesUpdatedAt=new Date().toISOString();patch.pricesUpdatedBy=U||'';
+   tx.update(ref,patch);return patch;
+  }));
+ },
  async reconcile0101(changes){
   if(!ME||!me().admin)throw Error('Только администратор');
   if(!auth.currentUser)throw Error('Требуется вход');
