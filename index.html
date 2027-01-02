@@ -283,7 +283,7 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 /*CORE*/
 const TYPES=['3-4','4-5','5-6','6-7','7-8','8-9','10-12'];
 const DEFAULT_DBIS=[14,16,18,21],DEFAULT_CONNS=[1,2];
-const CONN_ITEMS_V14=[{id:'conn_56',name:'Разъём 5-6',unit:'шт',qty:0},{id:'conn_68',name:'Разъём 6-8',unit:'шт',qty:0},{id:'conn_89',name:'Разъём 8-9',unit:'шт',qty:0}];
+const CONN_ITEMS_V14=[{id:'conn_56',name:'Разъём 5-6',unit:'шт',qty:1},{id:'conn_68',name:'Разъём 6-8',unit:'шт',qty:1},{id:'conn_89',name:'Разъём 8-9',unit:'шт',qty:1}];
 const CONN_IDS_V14=CONN_ITEMS_V14.map(x=>x.id);
 const DEFAULT_CONN_MAP={'3-4':'conn_68','4-5':'conn_68','5-6':'conn_56','6-7':'conn_68','7-8':'conn_68','8-9':'conn_89','10-12':'conn_68'};
 const OLD_CMA_IDS=['cma','cma12','cma15','cma20'];
@@ -587,7 +587,7 @@ function migrateV14(d){const notes=[];
  d.shared.forEach(p=>{if(OLD_CMA_IDS.includes(p.id)&&!p.archived){p.archived=true;arch.push('«'+p.name+'» '+fmtN(d.stock[p.id])+' '+(p.unit||'шт'))}});
  if(arch.length)notes.push('Схема 14: старые разъёмы CMA убраны из работы и скрыты, их остатки сохранены для истории и не переносились в новые разъёмы: '+arch.join(', ')+'.');
  d.types.forEach(t=>{if(!t.connItem||!CONN_IDS_V14.includes(t.connItem))t.connItem=DEFAULT_CONN_MAP[t.id]||'conn_68'});
- notes.push('Схема 14: разъёмы теперь «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». '+CONN_IDS_V14.map(id=>{const p=d.shared.find(x=>x.id===id);return (p?p.name:id)+' — '+connRangesForItem(id,d).join(', ')}).join('; ')+'. Количество = число разъёмов антенны. Привязку можно изменить в «Ещё» → «Состав и варианты».');
+ notes.push('Схема 14: разъёмы теперь «Разъём 5-6», «Разъём 6-8», «Разъём 8-9». '+CONN_IDS_V14.map(id=>{const p=d.shared.find(x=>x.id===id);return (p?p.name:id)+' — '+connRangesForItem(id,d).join(', ')}).join('; ')+'. Количество = 1 разъём на антенну. Привязку можно изменить в «Ещё» → «Состав и варианты».');
  d.schema=14;return{notes:[...new Set(notes)]}}
 
 function migrateV15(d){const notes=[];
@@ -637,10 +637,10 @@ const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function cmaPartFor(typeId,d){return connItemFor(typeId,d)}
 function sharedLocked(p){return !!p&&(['cap',...OLD_CMA_IDS].includes(p.id)||isConnItem(p))}
 function sharedQty(p,conn,typeId,d){if(OLD_CMA_IDS.includes(p.id)||p.archived)return 0;if(p.id==='cap')return (+p.qty||0)>0&&+conn===1?(+p.qty||0):0;
- if(isConnItem(p))return connItemFor(typeId,d)===p.id?(+conn||0):0;
+ if(isConnItem(p))return connItemFor(typeId,d)===p.id?1:0;
  return +p.qty||0}
 function sharedQtyHint(p){if(OLD_CMA_IDS.includes(p.id))return 'архив, не используется';if(p.id==='cap')return (+p.qty||0)>0?'1 при 1 разъёме, 0 при 2':'не списывается (норма 0)';
- if(isConnItem(p))return '=число разъёмов, диапазоны: '+(connRangesForItem(p.id).join(', ')||'нет');return 'на 1 ант.: '+p.qty}
+ if(isConnItem(p))return 'на 1 ант.: 1, диапазоны: '+(connRangesForItem(p.id).join(', ')||'нет');return 'на 1 ант.: '+p.qty}
 
 function dbiOf(x){return isND(x)?ND:(+x)}
 function parseVariant(l){if(typeof l==='string'){const p=l.split('|');return{typeId:p[0],dbi:dbiOf(p[1]),conn:+p[2]}}
@@ -815,6 +815,8 @@ function shippedReq(d,o,original=false){const acc={};(o.shipments||[]).forEach(s
  return requirements(d,Object.values(acc),original)}
 function cancelCore(d,o,ts,user){if(!isOpenOrder(o))throw Error('Заказ уже закрыт');
  if(isLegacyOrder(o)){const ship=shippedReq(d,o,true);const shipMap={};ship.forEach(x=>shipMap[x.key]=x.need);
+  // Legacy orders already deducted connectors at creation; keep the previous connector count for their shipped antennas.
+  (o.shipments||[]).forEach(sh=>(sh.lines||[]).forEach(x=>{const i=x.i!=null?+x.i:(o.lines||[]).findIndex(l=>lineKey(l)===lineKey(x));const l=(o.lines||[])[i];if(!l||!(+x.qty>0))return;const pv=parseVariant(l);if(!(d.types||[]).some(t=>t.id===pv.typeId))return;const k=connItemFor(pv.typeId,d),p=(d.shared||[]).find(z=>z.id===k);if(p&&!p.archived)shipMap[k]=(shipMap[k]||0)+((+pv.conn||0)-1)*(+x.qty)}));
   (o.parts||[]).forEach(p=>{const ret=Math.max(0,(+p.deducted||0)-(shipMap[p.key]||0));if(!(ret>0))return;d.stock[p.key]=(d.stock[p.key]||0)+ret;d.log.unshift({ts,user,key:p.key,name:p.name||partName(d,p.key),delta:ret,kind:'Отмена #'+o.id})})}
  o.status='cancelled';o.cancelledAt=ts;o.cancelledBy=user;return o}
 function reservedMap(d){const r={};(d.orders||[]).forEach(o=>{if(!isOpenOrder(o)||!isReserveOrder(o))return;
@@ -1255,7 +1257,7 @@ function partsBlock(o){if(isReserveOrder(o)){const remLines=(o.lines||[]).map((l
   const parts=o.parts||[];
   if(!parts.length&&!rem.length)return`<p class="small">Пока нет резерва.</p>`;
   const keys=[...new Set([...parts.map(p=>p.key),...rem.map(x=>x.key)])];
-  return`<table><tr><th>Деталь</th><th>Нужно</th><th>Обещано (остаток)</th><th>Списано</th></tr>${keys.map(k=>{const p=parts.find(x=>x.key===k)||{need:resNeed[k]||0,deducted:0,name:partName(D,k)};return`<tr><td>${esc(p.name||partName(D,k))}</td><td>${p.need??'—'}</td><td>${resNeed[k]||0}</td><td>${p.deducted||0}</td></tr>`}).join('')}</table>`}
+  return`<table><tr><th>Деталь</th><th>Нужно</th><th>Обещано (остаток)</th><th>Списано</th></tr>${keys.map(k=>{const p=parts.find(x=>x.key===k)||{need:resNeed[k]||0,deducted:0,name:partName(D,k)};const need=isOpenOrder(o)&&CONN_IDS_V14.includes(k)?fmtN(r3((+p.deducted||0)+(resNeed[k]||0))):(p.need??'—');return`<tr><td>${esc(p.name||partName(D,k))}</td><td>${need}</td><td>${resNeed[k]||0}</td><td>${p.deducted||0}</td></tr>`}).join('')}</table>`}
  const parts=o.parts||[];if(!parts.length)return`<p class="small">Нет данных о списании (старый заказ).</p>`;
  return`<table><tr><th>Деталь</th><th>Нужно</th><th>Списано</th><th>Докупить</th></tr>${parts.map(p=>`<tr><td>${esc(p.name||partName(D,p.key))}</td><td>${p.need??'—'}</td><td>${p.deducted??'—'}</td><td class="${p.short?'zero':''}">${p.short||'—'}</td></tr>`).join('')}</table>${(o.shortfalls||[]).length?`<p class="small zero">Требуется докупка: ${o.shortfalls.map(p=>esc(p.name)+' ×'+p.short).join(', ')}</p>`:''}`}
 function shipListHtml(o){const ships=o.shipments||[];if(!ships.length)return'<p class="small">Пока нет отгрузок.</p>';
@@ -1369,7 +1371,7 @@ ${(D.log||[]).length?`<table><tr><th>Когда / кто</th><th>Операци�
 function connMapCard(){if(D.schema<14||!connItems(D).length)return'';
  const items=connItems(D);
  return`<div class="card" id="connMapAdmin"><h2>Разъёмы: какой разъём для какого диапазона</h2>
- <p class="small">На антенну списывается столько разъёмов, сколько у неё указано (1 или 2). Здесь выбирается, какой из трёх разъёмов списывается для каждого диапазона. Изменение действует на новые списания, резервы и отгрузки заказов.</p>
+ <p class="small">На каждую антенну списывается 1 разъём, независимо от количества разъёмов (1 или 2). Второй разъём у антенны с двумя разъёмами устанавливается клиентом. Здесь выбирается, какой из трёх разъёмов списывается для каждого диапазона. Изменение действует на новые списания, резервы и отгрузки заказов.</p>
  ${items.map(p=>`<div class="small">${esc(p.name)}: ${fmtN(D.stock[p.id]||0)} ${esc(p.unit||'шт')}</div>`).join('')}
  ${[...(D.types||[])].sort((a,b)=>ghz(a)-ghz(b)).map(t=>`<div class="row" data-connmap="${esc(t.id)}"><span>${esc(ghzLabel(t))}</span><select style="margin:0;width:auto" onchange="setConnMap('${t.id}',this.value)">${items.map(p=>`<option value="${p.id}" ${connItemFor(t.id,D)===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}
  </div>`}
@@ -1449,7 +1451,7 @@ ${t?`<div class="line"><input value="${esc(t.name)}" onchange="if(this.value.tri
 ${noDbiType(t)?`<p class="small">Рупор ${esc(t.name)} без вариантов дБи.</p>`:`<label class="small">дБи через запятую</label><input value="${(t.dbis||[]).join(',')}" onchange="setDbis('${tid}',this.value)">`}
 <label class="small">Число разъёмов через запятую</label><input value="${(t.conns||[]).join(',')}" onchange="setConns('${tid}',this.value)">
 <p class="small">Готовый рупор: ГГц+дБи (×${D.vbom?.horn?.qty??1}). Части рупора: ГГц+дБи (2 шт = 1 рупор на сварку). Стакан: ГГц+разъёмы (×${D.vbom?.cup?.qty??1}).</p>
-<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. Разъёмы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9»; на антенну списывается столько разъёмов, сколько у неё указано (1 или 2), какой именно — по привязке ниже. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) в архиве и не используются. Заглушка не списывается (норма 0). Винт М24 — 4 на антенну. Краска — 0,1 бал., грунт — 0,05 бал. на антенну.</p>'}
+<h3>Детали на весь ${esc(t.name)}</h3>`:'<p class="small">Общие детали. Разъёмы: «Разъём 5-6», «Разъём 6-8», «Разъём 8-9»; на каждую антенну списывается 1 разъём, независимо от количества разъёмов (1 или 2), какой именно — по привязке ниже. Старые CMA разъёмы (11.5, 15, 20 и прежний CMA) в архиве и не используются. Заглушка не списывается (норма 0). Винт М24 — 4 на антенну. Краска — 0,1 бал., грунт — 0,05 бал. на антенну.</p>'}
 <table><tr><th>Деталь</th><th>Ед.</th><th>На 1</th><th>Мин.</th><th></th></tr>${parts.filter(p=>tid||!p.archived).map(p=>{const k=tid?tid+'|'+p.id:p.id;const qtyShow=(!tid&&sharedLocked(p))?sharedQtyHint(p):p.qty;
  return`<tr><td><input style="margin:0" value="${esc(p.name)}" onchange="pSet('${tid}','${p.id}','name',this.value)"></td><td><input style="margin:0;width:56px" value="${esc(p.unit)}" onchange="pSet('${tid}','${p.id}','unit',this.value)"></td>
 <td>${(!tid&&sharedLocked(p))?`<span class="small">${esc(qtyShow)}</span>`:`<input style="margin:0;width:64px" type="number" step="0.01" inputmode="decimal" value="${p.qty}" onchange="pSet('${tid}','${p.id}','qty',this.value)">`}</td>
@@ -1562,7 +1564,7 @@ async function doWeld(){const pid=$('#wpartner')&&$('#wpartner').value,code=$('#
 function backup(){return`<div class="card"><h2>Резервная копия</h2><button class="btn-w" onclick="exp()">⬇ Экспорт JSON</button><label class="small">Импорт JSON:</label><input type="file" accept=".json" onchange="imp(this.files[0])"></div>`}
 function exp(){const b=new Blob([JSON.stringify({...D,users:undefined},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sprut-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;f.text().then(async t=>{const n=JSON.parse(t);if(!n.stock)throw 0;if(confirm('Заменить облачные данные этой копией?')){await FB.importLocal(migrate(n));ok('Импортировано');render()}}).catch(()=>{bad('Неверный файл');render()})}
-const APP_VERSION='v41';
+const APP_VERSION='v42';
 if('serviceWorker'in navigator){
  const sw=navigator.serviceWorker;
  let hadController=!!sw.controller,reloading=false,updateReady=false;

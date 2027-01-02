@@ -55,7 +55,7 @@ async function buildXlsx(d,who){await loadJs(XL.exceljs);const S=stamp(),wb=new 
  ws.columns=[{width:28},{width:40},{width:12},{width:8},{width:10},{width:10}];
  ws.mergeCells('A1:F1');ws.getCell('A1').value='SprutTactical — остатки склада';ws.getCell('A1').font={bold:true,size:16};
  ws.mergeCells('A2:F2');ws.getCell('A2').value='Дата: '+S.txt+' · Выгрузил: '+who;ws.getCell('A2').font={italic:true,color:{argb:'FF555555'}};
- ws.mergeCells('A3:F3');ws.getCell('A3').value='Разъёмы: «Разъём 5-6» — 5-6 ГГц, «Разъём 8-9» — 8-9 ГГц, «Разъём 6-8» — остальные диапазоны (×число разъёмов, привязку можно изменить); Заглушка = 1 при 1 разъёме; готовый рупор и части по ГГц+дБи; стакан по ГГц+разъёмам; части на складе / на сварке / готовые рупоры';ws.getCell('A3').font={size:9,color:{argb:'FF666666'}};
+ ws.mergeCells('A3:F3');ws.getCell('A3').value='Разъёмы: «Разъём 5-6» — 5-6 ГГц, «Разъём 8-9» — 8-9 ГГц, «Разъём 6-8» — остальные диапазоны (1 разъём на антенну, привязку можно изменить); Заглушка = 1 при 1 разъёме; готовый рупор и части по ГГц+дБи; стакан по ГГц+разъёмам; части на складе / на сварке / готовые рупоры';ws.getCell('A3').font={size:9,color:{argb:'FF666666'}};
  const h=ws.getRow(4);h.values=['Тип/раздел','Деталь','Остаток','Ед.','Порог','Статус'];h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.head}}});
  const bd={style:'thin',color:{argb:'FFBBBBBB'}};let n={ok:0,low:0,zero:0,all:0};
  for(const s of invRows(d)){const r=ws.addRow([s.title]);ws.mergeCells(`A${r.number}:F${r.number}`);r.getCell(1).font={bold:true};r.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.sec}};
