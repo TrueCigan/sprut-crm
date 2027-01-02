@@ -267,6 +267,17 @@ table.antplan{width:100%;border-collapse:collapse;background:#fff;border-radius:
 .inv-success{font-size:15px;font-weight:800;color:#111;overflow-wrap:anywhere}
 .inv-history,.inv-small{font-size:13px;color:#444;overflow-wrap:anywhere}
 .inv-issuer{border-top:1px solid #ddd;padding:10px 0;overflow-wrap:anywhere}
+.crm-saved-confirmation{border:2px solid #18794e;background:#f0faf4;display:flex;flex-direction:column;gap:10px}
+.crm-saved-title{font-size:22px;font-weight:850;color:#145c38}
+.crm-saved-total{font-size:16px;overflow-wrap:anywhere}
+.crm-saved-hint{font-size:15px}
+.crm-detail-invoice{display:flex;flex-direction:column;gap:10px}
+.crm-saved-confirmation .inv-buttons,.crm-detail-invoice .inv-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.crm-saved-confirmation .inv-btn,.crm-detail-invoice .inv-btn{width:100%;min-height:46px;font-size:15px;padding:8px 6px;overflow-wrap:anywhere}
+.crm-saved-confirmation .inv-buttons>[data-invoice-issuer]{background:#111;color:#fff;border-color:#111}
+@media(max-width:370px){.crm .crm-saved-confirmation .inv-btn,.crm .crm-detail-invoice .inv-btn{font-size:13px;padding:6px 2px}}
+#appUpdateNotice{position:fixed;z-index:1000;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:#111;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 16px #0003}
+#appUpdateNotice button{width:auto;min-height:36px;padding:4px 12px}
 </style></head><body><div id="app"><main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main></div>
 <script>
 /*CORE*/
@@ -906,12 +917,13 @@ function panelHtml(){if(!isDesk())return'';
    acts.push(`<button class="d" onclick="doCancel('${o._id}')">Отменить заказ</button>`)}
   return drawerHtml(`<div class="card"><h2>${esc(o.clientName||'—')} · #${o.id}${stageChip(o)}</h2>
    <p class="small">Срок: ${fmtD(o.deadline)} · ${esc(linesSummary(o))}</p>
-   <div onclick="event.stopPropagation()"><p><b>Общая сумма: ${orderTotalText(o)}</b> <button onclick="openOrder('${esc(o._id)}')">Открыть заказ и цены</button></p></div>
+   <div onclick="event.stopPropagation()"><p><b>Общая сумма: ${orderTotalText(o)}</b> <button onclick="openOrder('${esc(o._id)}')">Открыть заказ и цены</button></p><div id="crmInvoiceActions">${invoiceControls(o)}</div></div>
    ${acts.length?`<div class="acts" style="margin:8px 0">${acts.join('')}</div>`:''}
    ${shipBlock(o,isOpenOrder(o)?'active':'hist')}${partsBlock(o)}</div>`)}
  return''}
 
-function render(){const a=$('#app');if(STATUS==='loading'){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}
+function startNewOrder(){showForm=false;if(typeof pricePage!=='undefined')pricePage=false;crmEnter('new');crm.stack=[{p:'menu'},{p:'new'}];navPush();render();crmScroll()}
+function render(){const a=$('#app');if(U&&D&&typeof crmEnter==='function'&&(view==='order'||(view==='orders'&&showForm))){showForm=false;crmEnter('new');crm.stack=[{p:'menu'},{p:'new'}]}if(STATUS==='loading'){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}
 if(STATUS==='noconfig'){a.innerHTML='<main><div class="card msg e" style="margin-top:20vh">Не настроен firebase-config.js</div></main>';return}
 if(STATUS==='autherror'){a.innerHTML=`<main><div class="card" id="authRestoreError" style="margin-top:20vh;text-align:center"><p>Не удалось загрузить данные. Вы остаётесь в системе.</p><p class="small">${esc(FB.authError())}</p><button class="p btn-w" onclick="location.reload()">Повторить</button><button class="btn-w" onclick="logout()">Выйти</button></div></main>`;return}
 if(!U||!D){if(U){a.innerHTML='<main><div class="card" style="margin-top:20vh;text-align:center">Загрузка…</div></main>';return}a.innerHTML=authView();flash='';return}
@@ -1217,7 +1229,7 @@ function prevHtml(){const req=requirements(D,lines),sh=req.some(x=>x.short>0);co
 <table><tr><th>Деталь</th><th>Нужно</th><th>На складе</th><th>Уже обещано</th><th>Можно отдать</th><th>Не хватает</th></tr>${req.map(x=>{const hint=x.short?hornShortHint(D,x.key):'';const already=res[x.key]||0;const can=(x.have||0)-already;return`<tr><td>${esc(partName(D,x.key))}${hint?'<br><span class="small">'+esc(hint)+'</span>':''}</td><td>${x.need}</td><td class="${x.short?'zero':'ok'}">${x.have}</td><td>${already||'—'}</td><td class="${can<x.need?'zero':''}">${can}</td><td class="${x.short?'zero':''}">${x.short||'—'}</td></tr>`}).join('')}</table>
 ${sh?'<div class="msg w">⚠️ '+banner+'</div>':''}<button id="confirm" class="p btn-w" ${!req.length?'disabled style="opacity:.4"':''} onclick="doOrder()">Оформить заказ</button></div>`}
 function updPrev(){const p=$('#prev');if(p)p.innerHTML=prevHtml()}
-async function doOrder(){const btn=$('#confirm');if(btn)btn.disabled=true;
+async function doOrder(){startNewOrder();return;const btn=$('#confirm');if(btn)btn.disabled=true;
  try{const cid=$('#oclient')&&$('#oclient').value;const cl=(D.clients||[]).find(c=>c._id===cid);if(!cl)throw Error('Сначала добавьте клиента');
   const deadline=resolveDeadline();const r=await FB.order(lines,{clientId:cl._id,clientName:cl.name,deadline,note:($('#on')&&$('#on').value.trim())||''});
   const id=typeof r==='object'?r.id:r; const sf=(r&&r.shortfalls)||[];
@@ -1324,7 +1336,7 @@ function ordersView(){if(showForm&&!isDesk())return`<div class="card"><button cl
   ?'<div class="card"><p>Нет таких заказов.</p><p class="small">Нажмите «+ Новый заказ», чтобы оформить первый.</p></div>'
   :'<div class="card"><p>Пока пусто.</p><p class="small">Выполненные и отменённые заказы появятся здесь.</p></div>';
  const toolbar=`<div class="card"><h2>Заказы</h2>
-<button id="new-order" class="p btn-w" onclick="showForm=true;render()">+ Новый заказ</button>
+<button id="new-order" class="p btn-w" onclick="startNewOrder()">+ Новый заказ</button>
 <div class="chips">${chips.map(([id,lab])=>`<button class="${oChip===id?'on':''}" onclick="oChip='${id}';orderOpen=null;render()">${lab}</button>`).join('')}</div>
 <div class="line"><input id="ofilt" placeholder="Поиск по клиенту…" value="${esc(oFilter)}" oninput="oFilter=this.value;render()"><select style="max-width:140px" onchange="oSort=this.value;render()"><option value="deadline" ${oSort==='deadline'?'selected':''}>Срок</option><option value="ts" ${oSort==='ts'?'selected':''}>Создан</option><option value="client" ${oSort==='client'?'selected':''}>Клиент</option></select>
 <button style="flex:0 0 48px" onclick="oDir*=-1;render()">${oDir>0?'↑':'↓'}</button></div></div>`;
@@ -1377,7 +1389,7 @@ function beltAdd(){const raw=$('#beltNew').value.trim();if(!raw){bad('Укажи
  D.shared.push({id,name,unit:(belts()[0]||{}).unit||'шт',qty:0});D.stock[id]=D.stock[id]||0;if(D.thr[id]==null)D.thr[id]=0;
  saveCfg();ok('Тип ленты добавлен');render()}
 function setView(){if(typeof pricePage!=='undefined'&&pricePage)return pricesView();
- const body=(me().admin?priceCard()+invoiceIssuersCard():'')+(typeof rjCard==='function'?rjCard():'')+clientsCard()+(me().admin?'':priceCard())+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
+ const body=`<div class="small" id="appVersion" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;color:#555"><span>Версия приложения: ${APP_VERSION}</span><button type="button" id="appCheckUpdate" style="width:auto;min-height:32px;padding:4px 10px;font-size:13px" onclick="checkAppUpdate(true)">Проверить обновления</button></div>`+(me().admin?priceCard()+invoiceIssuersCard():'')+(typeof rjCard==='function'?rjCard():'')+clientsCard()+(me().admin?'':priceCard())+reconCard()+exportCard()+logCard()+(me().admin?connMapCard():'')+(me().admin?beltAdminCard():'')+(me().admin?adminCards():'<div class="card"><p>Настройки состава доступны администратору.</p></div>')+backup();
  return isDesk()?`<div class="hgrid">${body}</div>`:body}
 function tipKey(){return 'sprut-tips-v1-'+(me().uid||me().login||'x')}
 function dismissedTips(){try{return JSON.parse(localStorage.getItem(tipKey())||'[]')}catch(e){return []}}
@@ -1550,7 +1562,45 @@ async function doWeld(){const pid=$('#wpartner')&&$('#wpartner').value,code=$('#
 function backup(){return`<div class="card"><h2>Резервная копия</h2><button class="btn-w" onclick="exp()">⬇ Экспорт JSON</button><label class="small">Импорт JSON:</label><input type="file" accept=".json" onchange="imp(this.files[0])"></div>`}
 function exp(){const b=new Blob([JSON.stringify({...D,users:undefined},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sprut-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;f.text().then(async t=>{const n=JSON.parse(t);if(!n.stock)throw 0;if(confirm('Заменить облачные данные этой копией?')){await FB.importLocal(migrate(n));ok('Импортировано');render()}}).catch(()=>{bad('Неверный файл');render()})}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+const APP_VERSION='v40';
+if('serviceWorker'in navigator){
+ const sw=navigator.serviceWorker;
+ let hadController=!!sw.controller,reloading=false,updateReady=false;
+ function reloadForUpdate(){if(reloading)return;reloading=true;location.reload()}
+ function applyAppUpdate(){
+  if(!updateReady||reloading)return;
+  const busy=(typeof crmBusy!=='undefined'&&crmBusy)||(typeof invoiceUI!=='undefined'&&Object.values(invoiceUI||{}).some(s=>s.sending));
+  const a=document.activeElement,editing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
+  const safe=U&&view==='home'&&!busy&&!editing;
+  if(safe){reloadForUpdate();return}
+  if(!document.getElementById('appUpdateNotice')){
+   const el=document.createElement('div');el.id='appUpdateNotice';el.setAttribute('role','status');
+   el.innerHTML='<span>Доступно обновление CRM</span><button type="button">Обновить</button>';
+   el.querySelector('button').onclick=reloadForUpdate;
+   document.body.appendChild(el);
+  }
+ }
+ sw.addEventListener('controllerchange',()=>{if(!hadController){hadController=true;return}updateReady=true;applyAppUpdate()});
+ let updateReg=null;
+ window.checkAppUpdate=async function(manual=false){
+  try{
+   updateReg=updateReg||await sw.getRegistration();
+   if(updateReg)await updateReg.update();
+   if(updateReady){applyAppUpdate();return}
+   if(manual){
+    const r=await fetch('./sw.js',{cache:'no-store'});const txt=await r.text();
+    const m=txt.match(/const C='sprut-(v\d+)'/);
+    if(m&&m[1]!==APP_VERSION){updateReady=true;applyAppUpdate()}
+    else alert('Установлена последняя версия: '+APP_VERSION);
+   }
+  }catch(e){if(manual)alert('Не удалось проверить обновления. Проверьте интернет.')}
+ };
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>{updateReg=r;return r.update()}).catch(e=>console.warn(e));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});
+ window.addEventListener('focus',()=>checkAppUpdate());
+ window.addEventListener('pageshow',e=>{if(e.persisted)checkAppUpdate()});
+ setInterval(()=>{if(document.visibilityState==='visible')checkAppUpdate()},5*60*1000);
+}else window.checkAppUpdate=()=>{};
 </script>
 <script src="xlsx-import-20261129.js" charset="utf-8"></script>
 <script src="xlsx-import-20261130.js" charset="utf-8"></script>

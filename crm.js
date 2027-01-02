@@ -264,8 +264,26 @@ async function crmSaveOrder(){
   crmSaved={reviewHtml,id:typeof r==='object'?r.id:r,orderId:(r&&r.orderId)||'',order:(r&&r.order)||null,shortfalls:(r&&r.shortfalls)||[]};
   if(r&&r.order&&!D.orders.some(o=>o._id===r.orderId))D.orders=[r.order,...D.orders];
   crmBusy=false;cw=null;crm={stack:[{p:'menu'},{p:'saved'}]};navReplace();render();
-  const next=document.querySelector('main');if(next)next.scrollTop=top;window.scrollTo(0,win);
+  crmShowSaved();
  }catch(e){crmBusy=false;if(cw)cw.err=FB.err(e);render()}
+}
+function crmSavedConfirmation(o){
+ return`<section class="crm-card crm-saved-confirmation" id="crmSavedSummary" aria-label="Заказ сохранён">
+ <div class="crm-saved-title">✓ Заказ #${esc(o?o.id:crmSaved.id)} сохранён</div>
+ ${o?`<div class="crm-saved-total">${esc(o.clientName||'')} · <b>${orderTotalText(o)}</b></div>`:''}
+ <div class="crm-saved-hint">Чтобы получить счёт, выберите, от кого его выставить:</div>
+ <div id="crmInvoiceActions">${invoiceControls(o)}</div>
+ </section>`;
+}
+function crmShowSaved(){
+ const el=document.getElementById('crmSavedSummary');
+ if(!el)return;
+ crmScroll();
+ const main=document.querySelector('main');
+ if(main){
+  const delta=el.getBoundingClientRect().top-main.getBoundingClientRect().top-12;
+  main.scrollTop=Math.max(0,main.scrollTop+delta);
+ }
 }
 function crmSavedView(){
  if(!crmSaved)return crmMenu();
@@ -280,7 +298,8 @@ function crmSavedView(){
   const save=root.querySelector('#crmSaveOrder');
   if(save){save.id='crmSavedStatus';save.disabled=true;save.removeAttribute('onclick');save.textContent='Заказ сохранён'}
   const add=root.querySelector('#crmAddAnother');
-  if(add)add.outerHTML=`<div id="crmInvoiceActions">${invoiceControls(o)}</div>`;
+  if(add)add.remove();
+  root.querySelector('h1').insertAdjacentHTML('afterend',crmSavedConfirmation(o));
   root.insertAdjacentHTML('beforeend',`${o?`<button class="crm-btn" id="crmSavedOpen" onclick="crm.stack=[{p:'menu'},{p:'${isOpenOrder(o)?'active':'history'}'}];crmOpenOrder('${esc(o._id)}')">Открыть заказ</button>`:''}
   <button class="crm-btn" id="crmSavedActive" onclick="crm.stack=[{p:'menu'}];crmSection('active')">Активные заказы</button>
   <button class="crm-btn" onclick="crmStackMenu()">К меню заказов</button>`);
@@ -291,7 +310,7 @@ function crmSavedView(){
  const ls=o?(o.lines||[]):[];
  let req=[];
  try{req=requirements(D,ls)}catch(e){req=[]}
- return crmFrame('Заказ #'+esc(crmSaved.id)+' сохранён',`<div class="crm-card" id="crmSaved">
+ return crmFrame('Заказ #'+esc(crmSaved.id)+' сохранён',crmSavedConfirmation(o)+`<div class="crm-card" id="crmSaved">
  <div><span class="crm-label">Клиент</span><b class="crm-big">${esc(o?o.clientName||'—':'—')}</b></div>
  ${o?`<div><span class="crm-label">Срок</span><b class="crm-big">${fmtD(o.deadline)}</b></div>`:''}
  ${ls.map(l=>{const x=invoiceLine(l);return`<div class="crm-line crm-pricedline"><b>${fmtN(l.qty)} × ${esc(crmLabel(l))}</b><div class="crm-priceedit"><div class="pr-col"><span class="crm-label">Цена за 1 шт., ₴</span><div>${fmtMoney(x.unitPrice)}</div></div><div class="pr-sum">× ${fmtN(l.qty)} = <b>${fmtMoney(x.lineSum)}</b></div></div></div>`}).join('')}
@@ -302,7 +321,6 @@ function crmSavedView(){
  ${sf.length?`<div class="crm-card crm-warning" id="crmSavedShort"><b class="crm-red">На складе не хватает:</b>${sf.map(p=>{const h=hornShortHint(D,p.key);return`<div class="crm-red">${esc(p.name)} — ${fmtN(p.short)}${h?' ('+esc(h)+')':''}</div>`}).join('')}</div>${crmShortage()}`:''}
  ${o&&o.note?`<div><span class="crm-label">Комментарий</span><div class="crm-pre">${esc(o.note)}</div></div>`:''}
  <button class="crm-btn primary big" disabled>Заказ сохранён</button>
- <div id="crmInvoiceActions">${invoiceControls(o)}</div>
  ${o?`<button class="crm-btn" id="crmSavedOpen" onclick="crm.stack=[{p:'menu'},{p:'${isOpenOrder(o)?'active':'history'}'}];crmOpenOrder('${esc(o._id)}')">Открыть заказ</button>`:''}
  <button class="crm-btn" id="crmSavedActive" onclick="crm.stack=[{p:'menu'}];crmSection('active')">Активные заказы</button>
  <button class="crm-btn" onclick="crmStackMenu()">К меню заказов</button>`);
@@ -315,14 +333,13 @@ function crmOrderDetail(id){
  const cl=(D.clients||[]).find(c=>crmBelongs(o,c));
  const remLines=(o.lines||[]).map((l,i)=>({...l,qty:lineRemaining(o,i)})).filter(l=>+l.qty>0);
  const live=open?(isReserveOrder(o)?requirements(D,remLines).filter(x=>x.short>0):(o.shortfalls||[]).filter(p=>p.short>0)):[];
- return crmFrame('Заказ #'+esc(o.id),`<div class="crm-card" id="crmOrderDetail">
+ return crmFrame('Заказ #'+esc(o.id),`<div class="crm-card crm-detail-invoice"><b>Счёт для клиента</b><div id="crmInvoiceActions">${invoiceControls(o)}</div></div><div class="crm-card" id="crmOrderDetail">
  <div><span class="crm-label">Клиент</span>${cl?`<button class="crm-link" onclick="crmPush('client',{id:'${esc(cl._id)}'})">${esc(o.clientName||cl.name)} ›</button>`:`<b class="crm-big">${esc(o.clientName||'—')}</b>`}</div>
  <div class="crm-deadline crm-big">${crmDeadline(o)}</div>
  <div><span class="chip">${esc(STAGE[stage]||stage)}</span></div>
  ${o.note?`<div class="crm-pre"><span class="crm-label">Комментарий</span>${esc(o.note)}</div>`:''}
  </div>
  ${orderPriceDetail(o)}
- <div id="crmInvoiceActions">${invoiceControls(o)}</div>
  ${live.length?`<div class="crm-card crm-warning"><b class="crm-red">Не хватает на складе:</b>${live.map(p=>`<div class="crm-red">${esc(p.name||partName(D,p.key))} ×${fmtN(p.short)}</div>`).join('')}</div>${crmShortage()}`:''}
  <div class="crm-card"><b class="crm-big">Отгружено ${fmtN(tot.shipped)} из ${fmtN(tot.total)}</b>${open&&tot.remaining?`<div>Осталось отгрузить: <b>${fmtN(tot.remaining)}</b></div>`:''}
  <table><tr><th>Позиция</th><th>Заказ</th><th>Отгружено</th><th>Осталось</th></tr>${(o.lines||[]).map((l,i)=>`<tr><td>${esc(crmLabel(l))}</td><td>${fmtN(l.qty)}</td><td>${fmtN(lineShipped(o,i))}</td><td>${fmtN(lineRemaining(o,i))}</td></tr>`).join('')||'<tr><td colspan="4">Нет позиций</td></tr>'}</table></div>
