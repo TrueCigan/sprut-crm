@@ -1,0 +1,16 @@
+{
+  "name": "sprut-invoice-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Proxy from Sprut CRM to the Бухгалтер invoice webhook: verifies the Firebase ID token and signs the forwarded request.",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  }
+}

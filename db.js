@@ -160,7 +160,7 @@ W.FB={err,email,
    tx.update(ref,patch);return patch;
   }));
  },
- async getInvoiceWebhook(){if(!auth.currentUser||!ME)throw Error('Требуется вход');const s=await withTimeout(F.getDocFromServer(F.doc(db,'config','invoiceWebhook')));return s.exists()?s.data():null},
+ async getIdToken(){if(!auth.currentUser||!ME)throw Error('Требуется вход');return withTimeout(auth.currentUser.getIdToken(),20000)},
  async saveInvoiceIssuers(list,base){
   if(!ME||!me().admin)throw Error('Только администратор');
   return withTimeout(F.runTransaction(db,async tx=>{

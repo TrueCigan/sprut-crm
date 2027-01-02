@@ -42,14 +42,22 @@ function invoicePayload(o,issuer){
   total:priceKnown(o.total)?o.total:null,currency:'UAH',deadline:o.deadline||'',comment:o.note||'',
   requestedBy:u.name||u.login||u.displayName||U||''};
 }
-async function invoiceSignature(secret,rawBody,t=Math.floor(Date.now()/1000)){
- if(!window.crypto||!crypto.subtle)throw Error('Подпись запроса недоступна. Откройте CRM через HTTPS.');
- const enc=new TextEncoder();
- const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const sig=await crypto.subtle.sign('HMAC',key,enc.encode(`${t}.${rawBody}`));
- const hex=[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,'0')).join('');
- return`t=${t},v1=${hex}`;
+// Proxy on Render signs and forwards the request to the Бухгалтер webhook.
+const INVOICE_PROXY_URL='https://sprut-invoice-proxy.onrender.com';
+const INVOICE_PROXY_EMU='http://127.0.0.1:8787';
+const INVOICE_TIMEOUT_MS=90000;
+function invoiceProxyUrl(){
+ const emu=new URLSearchParams(location.search).has('emu');
+ if(emu){
+  const override=new URLSearchParams(location.search).get('proxy');
+  const base=override||INVOICE_PROXY_EMU;
+  const u=new URL(base);
+  if(!['127.0.0.1','localhost'].includes(u.hostname))throw Error('В тестовом режиме отправка на внешний сервер отключена.');
+  return u.origin+'/invoice';
+ }
+ return INVOICE_PROXY_URL.replace(/\/+$/,'')+'/invoice';
 }
+
 function invoiceOrderId(el){return el.closest('[data-invoice]').dataset.invoice}
 function invoiceAsk(id,index){
  const o=invoiceLocalOrder(id),issuer=invoiceIssuers()[index],st=invoiceState(id);
@@ -75,12 +83,7 @@ async function invoiceSend(id){
  let lock=null,sent=false,record=null;
  const token=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2));
  try{
-  const cfg=await FB.getInvoiceWebhook();
-  if(!cfg||!cfg.url||!cfg.secret)throw Error('Отправка счетов не настроена: нет данных webhook в Firestore.');
-  const url=new URL(cfg.url);
-  const emu=new URLSearchParams(location.search).has('emu');
-  if(emu&&!['127.0.0.1','localhost'].includes(url.hostname))throw Error('В тестовом режиме отправка на внешний webhook отключена.');
-  if(!emu&&url.protocol!=='https:')throw Error('Адрес webhook должен использовать HTTPS.');
+  const url=invoiceProxyUrl();
   const order=await FB.beginInvoiceRequest(id,issuer,confirmation,token);
   lock=token;
   if(order.reconfirm){
@@ -92,17 +95,23 @@ async function invoiceSend(id){
   const payload=invoicePayload(o,issuer);
   payload.requestId=token;
   const rawBody=JSON.stringify(payload);
-  const signature=await invoiceSignature(cfg.secret,rawBody);
+  const idToken=await FB.getIdToken();
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),15000);
+  const timer=setTimeout(()=>controller.abort(),INVOICE_TIMEOUT_MS);
   let response;
   try{
-   response=await fetch(url.href,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',
-    headers:{'Content-Type':'application/json','X-Sprut-Signature':signature},body:rawBody,signal:controller.signal});
+   response=await fetch(url,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:rawBody,signal:controller.signal});
   }catch(e){
    throw Error(e.name==='AbortError'?'Сервер не ответил вовремя. Перед повторной отправкой проверьте чат Бухгалтера.':'Не удалось отправить запрос Бухгалтеру. Проверьте интернет; также браузер мог заблокировать запрос (CORS).');
   }finally{clearTimeout(timer)}
-  if(!response.ok)throw Error('Не удалось отправить запрос Бухгалтеру: сервер ответил '+response.status+'.');
+  if(!response.ok){
+   let code='';try{code=(await response.clone().json()).error||''}catch(x){}
+   if(response.status===401)throw Error('Не удалось подтвердить вход в CRM. Выйдите и войдите снова, затем повторите запрос.');
+   if(response.status===403)throw Error('Отправка счетов для этого пользователя запрещена.');
+   if(response.status===503||code==='proxy_not_configured')throw Error('Отправка счетов ещё не настроена на сервере.');
+   throw Error('Не удалось отправить запрос Бухгалтеру: сервер ответил '+response.status+'.');
+  }
   sent=true;
   record={requestId:token,issuer:{full:issuer.full,short:issuer.short},at:new Date().toISOString(),by:payload.requestedBy,total:payload.total};
   await FB.finishInvoiceRequest(id,token,record);
@@ -138,7 +147,7 @@ function invoiceControls(o){
    ${c.unresolved?'<div>Предыдущая отправка не завершилась записью в заказе. Проверьте чат Бухгалтера перед повторной отправкой.</div>':''}
    <div class="inv-small">${esc(c.issuer.full)} · ${fmtMoney(c.total)}</div>
    ${orderStage(o)==='cancelled'?'<div class="inv-error">Этот заказ отменён.</div>':''}
-   <div class="inv-buttons"><button type="button" class="inv-btn inv-yes" data-invoice-yes onclick="invoiceSend(invoiceOrderId(this))" ${st.sending?'disabled':''}>${st.sending?'Отправляю…':repeated?'Да, отправить повторно':'Да, отправить'}</button>
+   <div class="inv-buttons"><button type="button" class="inv-btn inv-yes" data-invoice-yes onclick="invoiceSend(invoiceOrderId(this))" ${st.sending?'disabled':''}>${st.sending?'Отправляю… (первый запрос может идти до минуты)':repeated?'Да, отправить повторно':'Да, отправить'}</button>
    <button type="button" class="inv-btn" data-invoice-cancel onclick="invoiceCancel(invoiceOrderId(this))" ${st.sending?'disabled':''}>Отмена</button></div>
   </div>`;
  }
